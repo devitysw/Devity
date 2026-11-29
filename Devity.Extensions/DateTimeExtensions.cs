@@ -1,4 +1,5 @@
-﻿using System.Resources;
+﻿using System.Globalization;
+using System.Resources;
 
 namespace Devity.Extensions
 {
@@ -120,6 +121,15 @@ namespace Devity.Extensions
             DateTime rangeStart,
             DateTime rangeEnd
         ) => target >= rangeStart && target <= rangeEnd;
+
+        /// <summary>
+        /// Will return the date at the given time of day (HH:mm), replacing any time of day it already has.
+        /// The result's Kind is Unspecified.
+        /// </summary>
+        public static DateTime AtTime(this DateTime date, string time) =>
+            DateOnly
+                .FromDateTime(date)
+                .ToDateTime(TimeOnly.ParseExact(time, "HH:mm", CultureInfo.InvariantCulture));
 
         public static TimeSpan Sum(this IEnumerable<TimeSpan> times) =>
             times.Aggregate(TimeSpan.Zero, (t1, t2) => t1 + t2);

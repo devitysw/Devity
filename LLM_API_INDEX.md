@@ -38,6 +38,9 @@ Update this file whenever a public member is added, renamed, or removed in any p
 
 ## Devity.Extensions — shared C# helpers/extension methods
 
+`Devity.Extensions/ColorExtensions.cs`
+- `Color.ToCssColor()` — `rgb(R G B)`, without the alpha channel.
+
 `Devity.Extensions/DateOnlyExtensions.cs`
 - `DateOnly.ToReadableString()`
 
@@ -46,6 +49,7 @@ Update this file whenever a public member is added, renamed, or removed in any p
   `.ToReadableStringWithTime()`
 - `DateTime.GetUntilEndOfDay()`, `.GetUntilEndOfMonth()`
 - `DateTime.IsWithinRange(...)`
+- `DateTime.AtTime(string time)` — the date at `HH:mm`, replacing its own time of day.
 - `IEnumerable<TimeSpan>.Sum()`
 
 `Devity.Extensions/EnumExtensions.cs`
@@ -63,6 +67,9 @@ Update this file whenever a public member is added, renamed, or removed in any p
 
 `Devity.Extensions/SearchExtensions.cs`
 - `string.Has(string needle)`, `string.NormalizeForSearch()`
+
+`Devity.Extensions/SetExtensions.cs`
+- `ISet<T>.Toggle(T item)`
 
 `Devity.Extensions/StringExtensions.cs`
 - `string.Shorten(int maxLength)`, `string.ToFormattedIban()`

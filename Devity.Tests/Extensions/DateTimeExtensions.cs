@@ -181,6 +181,37 @@ public class DateTimeExtensionsTest
     }
 
     [Test]
+    public void AtTimeTest()
+    {
+        // The date's own time of day is replaced, seconds included.
+        var date = new DateTime(2026, 12, 5, 14, 33, 7, DateTimeKind.Local);
+        Assert.That(date.AtTime("10:05"), Is.EqualTo(new DateTime(2026, 12, 5, 10, 5, 0)));
+        Assert.That(date.AtTime("00:00"), Is.EqualTo(new DateTime(2026, 12, 5)));
+        Assert.That(date.AtTime("10:05").Kind, Is.EqualTo(DateTimeKind.Unspecified));
+        Assert.Throws<FormatException>(() => date.AtTime("25:00"));
+        Assert.Throws<FormatException>(() => date.AtTime("9:30"));
+    }
+
+    [Test]
+    public void AtTimeIgnoresCultureTest()
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            // Finnish writes times as 10.05.
+            CultureInfo.CurrentCulture = new CultureInfo("fi-FI");
+            Assert.That(
+                new DateTime(2026, 12, 5).AtTime("10:05"),
+                Is.EqualTo(new DateTime(2026, 12, 5, 10, 5, 0))
+            );
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [Test]
     public void TimeSpanSumTest()
     {
         List<TimeSpan> timeSpans =

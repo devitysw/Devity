@@ -42,6 +42,7 @@ var matches = "Příliš žluťoučký kůň".Has("zlutoucky kun");
 - `DateTime.GetUntilEndOfDay()`
 - `DateTime.GetUntilEndOfMonth()`
 - `DateTime.IsWithinRange(start, end)`
+- `DateTime.AtTime(string time)`: the date at a time of day (`HH:mm`), replacing the time it already has.
 - `IEnumerable<TimeSpan>.Sum()`
 - `DateOnly.ToReadableString()`
 
@@ -57,6 +58,16 @@ var expiresIn = DateTime.Now.GetUntilEndOfDay();
 
 ```csharp
 var size = 15360L.ToHumanReadableSize(); // 15 KiB
+```
+
+### Sets and colors
+
+- `ISet<T>.Toggle(item)`: removes the item if the set has it, adds it otherwise.
+- `Color.ToCssColor()`: `rgb(R G B)` for use in CSS, without the alpha channel.
+
+```csharp
+selectedIds.Toggle(5);
+var css = Color.FromArgb(220, 38, 38).ToCssColor(); // rgb(220 38 38)
 ```
 
 ### Enums and reflection helpers
