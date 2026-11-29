@@ -3,7 +3,8 @@
 @typeparam TValue
 
 <div class='devity-select @(_expand ? "active" : string.Empty)' style="@Style">
-    <button class='devity-select-toggle'
+    <button type="button"
+            class='devity-select-toggle'
             role="combobox"
             aria-labelledby="select button"
             aria-haspopup="listbox_@_identifier"
@@ -87,20 +88,27 @@
         }
     }
 
-    private async void SelectOption(KeyValuePair<string, TValue?> item)
+    private async Task SelectOption(KeyValuePair<string, TValue?> item)
     {
         if (ConvertMethod is null)
             throw new Exception("ConvertMethod was null.");
 
         _showcasedText = item.Key;
-        await SetState(false);
-
         var value = ConvertMethod(item.Value);
+        var notifyTask = Task.CompletedTask;
 
-        if (Value != null && Value.Equals(value)) return;
+        // Report the value before the close animation, so a form submitted during it gets the new value.
+        if (Value is null || !Value.Equals(value))
+        {
+            Value = value;
+            notifyTask = ValueChanged.InvokeAsync(value);
+        }
 
-        Value = value;
-        await ValueChanged.InvokeAsync(value);
+        // Start closing right away, even if the ValueChanged handler is still running.
+        var closeTask = SetState(false);
+
+        await notifyTask;
+        await closeTask;
     }
 
     private async Task CancelRunningDelay()
