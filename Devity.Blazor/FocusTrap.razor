@@ -68,7 +68,14 @@
         if (_focusTrapModule is null)
             return;
 
-        await Deactivate();
-        await _focusTrapModule.DisposeAsync();
+        try
+        {
+            await Deactivate();
+            await _focusTrapModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone (e.g. the tab was closed), and the browser side with it.
+        }
     }
 }
