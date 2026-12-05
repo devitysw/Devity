@@ -13,8 +13,20 @@ Update this file whenever a public member is added, renamed, or removed in any p
   `CloseButtonContent`, `OnCancel`, `OnSubmitAttempted`, `OnClose`, `OnShown`, `ShowHeader`,
   `ShowFooter`, `ShowCloseButton`, `CloseOnOverlayClick`, `CloseOnEscape`, `SubmitOnEnter`,
   `Large`, `FullWidth`, `DangerSubmit`, `CancelButtonText`, `SubmitButtonText`,
-  `CloseButtonTitle`, `OverlayClass`, `Class`, `AnimationMilliseconds`.
-  Methods: `Show()`, `Close()`, `Cancel()`, `Submit()` (all `Task`).
+  `CloseButtonTitle`, `OverlayClass`, `Class`, `AnimationMilliseconds`, `InvokeOnCloseBeforeAnimation`
+  (`OnClose` before the close animation, not after); other attributes go on the overlay.
+  Built-in behaviour: focus returns to the opener on close (else to the dialog underneath); a dialog with no field
+  focuses its panel; keys don't propagate out of the dialog; `SubmitOnEnter` submits only from a body field
+  (textarea Enter = new line, Ctrl/Cmd+Enter submits); the last of overlapping `Show()`/`Close()` calls wins.
+  Methods: `Show()`, `Close()`, `Cancel()`, `Submit()` (all `Task`); `SubmitFromEnterInField()` is the
+  `[JSInvokable]` callback of `wwwroot/devity-dialog.js`, not for app code. `@implements IAsyncDisposable`.
+  CSS custom properties (`Devity.Blazor/app.css`, defaults = the var() fallbacks): `--devity-dialog-` +
+  `z-index`, `overlay-background`, `max-width`, `large-max-width`, `radius`, `hidden-transform`,
+  `shown-transform`, `background`, `color`, `divider-color`, `title-color`, `close-color`,
+  `close-hover-background`, `close-hover-color`, `cancel-background`, `cancel-color`,
+  `cancel-hover-background`, `submit-background`, `submit-color`, `submit-hover-background`,
+  `danger-background`, `danger-hover-background`, `danger-color`, `spinner-color`. Class `.devity-dark` is a
+  ready-made dark set.
 - **`DialogBase`** (`Devity.Blazor/DialogBase.razor`) — base class to inherit for a component that
   wraps/drives a `DevityDialog`. Members: `Open()`, `OpenAsync()` (auto-focuses `FocusElement`:
   `InputText`/`InputTextArea`/`ElementReference`), overridable `OnOpen()`.
@@ -23,8 +35,9 @@ Update this file whenever a public member is added, renamed, or removed in any p
   `ValueChanged`, `ValueExpression`, `ConvertMethod`, `DefaultShowcasedText`, `Style`, `OnOpen`,
   `OnClosed`.
 - **`FocusTrap`** (`Devity.Blazor/FocusTrap.razor`) — traps keyboard focus within `ChildContent`.
-  Parameters: `ChildContent`, `Active`, `FocusOnActivate`, `Class`, `TabIndex`.
-  `@implements IAsyncDisposable`.
+  Parameters: `ChildContent`, `Active`, `FocusOnActivate` (first field, else `FocusTarget`; never a button),
+  `FocusTarget` (`ElementReference?`, defaults to the container), `Class`, `TabIndex`; other attributes go on
+  the container. Keydown doesn't propagate out of it. `@implements IAsyncDisposable`.
 - **`Name<TValue>`** (`Devity.Blazor/Name.razor`) — renders a display name for a bound field via
   `For` (`Expression<Func<TValue>>`), e.g. for labels driven by data annotations.
 - **`Toasts`** (`Devity.Blazor/Toasts.razor`) — toast notification host component. Nested

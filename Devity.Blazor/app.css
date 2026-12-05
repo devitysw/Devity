@@ -7,22 +7,33 @@
     --color-primary-hover: var(--devity-primary-hover-color, #0369a1);
 }
 
+/*
+  DevityDialog. Colors, stacking and motion come from --devity-dialog-* custom properties; each var() fallback is the
+  built-in default, so an app sets only what it changes (on :root, its own .dark class, one dialog's OverlayClass or
+  style). .devity-dark below is a ready-made dark set.
+*/
 .devity-dialog-overlay {
     @apply dv:fixed dv:inset-0 dv:flex dv:h-dvh dv:w-screen dv:items-center dv:justify-center dv:bg-black/0 dv:p-5 dv:transition-all dv:ease-in-out dv:outline-none;
-    z-index: 1050;
+    z-index: var(--devity-dialog-z-index, 1050);
 }
 
 .devity-dialog-overlay[data-active="True"] {
-    background-color: rgb(0 0 0 / 40%);
+    background-color: var(--devity-dialog-overlay-background, rgb(0 0 0 / 40%));
 }
 
 .devity-dialog-panel {
-    @apply dv:flex dv:max-h-[90dvh] dv:w-full dv:max-w-lg dv:flex-col dv:divide-y dv:divide-gray-200 dv:overflow-hidden dv:rounded-lg dv:bg-white/0 dv:shadow-xl dv:transition-all dv:ease-in-out;
-    transform: translateY(500%);
+    @apply dv:flex dv:max-h-[90dvh] dv:w-full dv:flex-col dv:divide-y dv:overflow-hidden dv:bg-white/0 dv:shadow-xl dv:transition-all dv:ease-in-out;
+    max-width: var(--devity-dialog-max-width, var(--dv-container-lg));
+    border-radius: var(--devity-dialog-radius, var(--dv-radius-lg));
+    transform: var(--devity-dialog-hidden-transform, translateY(500%));
+
+    :where(& > :not(:last-child)) {
+        border-color: var(--devity-dialog-divider-color, var(--dv-color-gray-200));
+    }
 }
 
 .devity-dialog-panel-large {
-    @apply dv:max-w-3xl;
+    max-width: var(--devity-dialog-large-max-width, var(--dv-container-3xl));
 }
 
 .devity-dialog-panel-full-width {
@@ -34,9 +45,11 @@
     @apply dv:overflow-visible;
 }
 
+/* No transform once open: a transform would make the panel the containing block of fixed descendants, and a dialog
+   rendered inside this one's content would be clipped to it instead of covering the page. */
 .devity-dialog-panel[data-active="True"] {
-    background-color: rgb(255 255 255 / 100%);
-    transform: translateY(0);
+    background-color: var(--devity-dialog-background, rgb(255 255 255 / 100%));
+    transform: var(--devity-dialog-shown-transform, none);
 }
 
 .devity-dialog-header {
@@ -44,7 +57,8 @@
 }
 
 .devity-dialog-title {
-    @apply dv:m-0 dv:text-lg dv:font-semibold dv:text-gray-900;
+    @apply dv:m-0 dv:text-lg dv:font-semibold;
+    color: var(--devity-dialog-title-color, var(--dv-color-gray-900));
 }
 
 .devity-dialog-body {
@@ -56,11 +70,13 @@
 }
 
 .devity-dialog-close-button {
-    @apply dv:inline-flex dv:size-7 dv:cursor-pointer dv:appearance-none dv:items-center dv:justify-center dv:rounded-full dv:border-0 dv:bg-transparent dv:p-0 dv:text-gray-500 dv:transition-all;
+    @apply dv:inline-flex dv:size-7 dv:cursor-pointer dv:appearance-none dv:items-center dv:justify-center dv:rounded-full dv:border-0 dv:bg-transparent dv:p-0 dv:transition-all;
+    color: var(--devity-dialog-close-color, var(--dv-color-gray-500));
 }
 
 .devity-dialog-close-button:hover {
-    @apply dv:bg-gray-100 dv:text-gray-900;
+    background-color: var(--devity-dialog-close-hover-background, var(--dv-color-gray-100));
+    color: var(--devity-dialog-close-hover-color, var(--dv-color-gray-900));
 }
 
 .devity-dialog-close-button:focus {
@@ -68,7 +84,8 @@
 }
 
 .devity-dialog-close-button:focus-visible {
-    @apply dv:bg-gray-100 dv:text-gray-900;
+    background-color: var(--devity-dialog-close-hover-background, var(--dv-color-gray-100));
+    color: var(--devity-dialog-close-hover-color, var(--dv-color-gray-900));
 }
 
 .devity-dialog-cancel-button,
@@ -82,32 +99,70 @@
 }
 
 .devity-dialog-cancel-button {
-    @apply dv:bg-gray-100 dv:text-gray-900;
+    background-color: var(--devity-dialog-cancel-background, var(--dv-color-gray-100));
+    color: var(--devity-dialog-cancel-color, var(--dv-color-gray-900));
 }
 
 .devity-dialog-cancel-button:hover {
-    @apply dv:bg-gray-200;
+    background-color: var(--devity-dialog-cancel-hover-background, var(--dv-color-gray-200));
 }
 
 .devity-dialog-submit-button {
-    @apply dv:bg-primary dv:text-white;
+    background-color: var(--devity-dialog-submit-background, var(--dv-color-primary));
+    color: var(--devity-dialog-submit-color, var(--dv-color-white));
 }
 
 .devity-dialog-submit-button:hover {
-    @apply dv:bg-primary-hover;
+    background-color: var(--devity-dialog-submit-hover-background, var(--dv-color-primary-hover));
 }
 
+/* The text color falls back to the submit button's, as it was before --devity-dialog-danger-color existed. */
 .devity-dialog-submit-button-danger {
-    @apply dv:bg-red-600;
+    background-color: var(--devity-dialog-danger-background, var(--dv-color-red-600));
+    color: var(--devity-dialog-danger-color, var(--devity-dialog-submit-color, var(--dv-color-white)));
 }
 
 .devity-dialog-submit-button-danger:hover {
-    @apply dv:bg-red-700;
+    background-color: var(--devity-dialog-danger-hover-background, var(--dv-color-red-700));
 }
 
 .devity-dialog-spinner {
     @apply dv:inline-block dv:size-4 dv:animate-spin dv:rounded-full dv:border-2 dv:border-white/40;
-    border-top-color: #fff;
+    border-top-color: var(--devity-dialog-spinner-color, #fff);
+}
+
+/*
+  Declarations the dialog didn't have before live in the components layer, so any rule of the app's own (utilities,
+  unlayered CSS) still wins over them. The panel's text color inherits from the page unless --devity-dialog-color is set.
+*/
+@layer components {
+    /* Without a transform while open, position and isolation keep the panel what the transform made it: the box that
+       absolutely positioned content is placed in and clipped to, and the stacking context of its content. */
+    .devity-dialog-panel {
+        color: var(--devity-dialog-color, inherit);
+        position: relative;
+        isolation: isolate;
+    }
+
+    /* Focused when it opens without a field; the dialog opening shows where focus went. */
+    .devity-dialog-panel:focus {
+        outline: none;
+    }
+
+    /* Dark dialogs: put this class on <html>, a container, or one dialog's OverlayClass. */
+    .devity-dark {
+        --devity-dialog-overlay-background: rgb(0 0 0 / 60%);
+        --devity-dialog-background: var(--dv-color-gray-800);
+        --devity-dialog-color: var(--dv-color-gray-100);
+        --devity-dialog-divider-color: rgb(255 255 255 / 10%);
+        --devity-dialog-title-color: var(--dv-color-white);
+        --devity-dialog-close-color: var(--dv-color-gray-400);
+        --devity-dialog-close-hover-background: rgb(255 255 255 / 10%);
+        --devity-dialog-close-hover-color: var(--dv-color-white);
+        --devity-dialog-cancel-background: var(--dv-color-gray-700);
+        --devity-dialog-cancel-color: var(--dv-color-gray-100);
+        --devity-dialog-cancel-hover-background: var(--dv-color-gray-600);
+    }
 }
 
 /*

@@ -58,3 +58,43 @@ h1:focus {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+/*
+  DevityDialog themed by an app through its custom properties, the way an app would under its own .dark class.
+  Only what differs from the defaults is set. The second block does the same when the system is in dark mode.
+*/
+.demo-app-theme {
+    --devity-dialog-overlay-background: rgb(15 23 42 / 70%);
+    --devity-dialog-background: #18181b;
+    --devity-dialog-color: #e4e4e7;
+    --devity-dialog-divider-color: #3f3f46;
+    --devity-dialog-radius: 1rem;
+    --devity-dialog-title-color: #fafafa;
+    --devity-dialog-close-color: #a1a1aa;
+    --devity-dialog-close-hover-background: #27272a;
+    --devity-dialog-close-hover-color: #fafafa;
+    --devity-dialog-cancel-background: #27272a;
+    --devity-dialog-cancel-color: #e4e4e7;
+    --devity-dialog-cancel-hover-background: #3f3f46;
+    --devity-dialog-submit-background: #facc15;
+    --devity-dialog-submit-hover-background: #eab308;
+    --devity-dialog-submit-color: #18181b;
+    --devity-dialog-spinner-color: #18181b;
+    --devity-dialog-danger-color: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+    .demo-system-theme {
+        --devity-dialog-overlay-background: rgb(15 23 42 / 70%);
+        --devity-dialog-background: #18181b;
+        --devity-dialog-color: #e4e4e7;
+        --devity-dialog-divider-color: #3f3f46;
+        --devity-dialog-title-color: #fafafa;
+        --devity-dialog-close-color: #a1a1aa;
+        --devity-dialog-close-hover-background: #27272a;
+        --devity-dialog-close-hover-color: #fafafa;
+        --devity-dialog-cancel-background: #27272a;
+        --devity-dialog-cancel-color: #e4e4e7;
+        --devity-dialog-cancel-hover-background: #3f3f46;
+    }
+}

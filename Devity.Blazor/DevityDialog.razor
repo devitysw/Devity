@@ -1,7 +1,11 @@
 @namespace Devity.Blazor
 @inherits LocalizedComponentBase
+@implements IAsyncDisposable
+@using System.ComponentModel
 @using Microsoft.AspNetCore.Components
 @using Microsoft.Extensions.Localization
+@using Microsoft.JSInterop
+@inject IJSRuntime JSRuntime
 
 @if (_triggeredShow)
 {
@@ -9,13 +13,17 @@
         <FocusTrap id="@Id"
                    Active="_shown"
                    Class="@OverlayCssClass"
+                   FocusTarget="@(_panel.Id is null ? null : _panel)"
                    data-active="@_shown.ToString()"
                    @attributes="AdditionalAttributes"
                    @onmousedown="CancelFromOverlay"
                    @onkeydown="OnKeyDown">
-            <div role="dialog"
+            <div @ref="_panel"
+                 role="dialog"
                  aria-modal="true"
-                 aria-labelledby="@(string.IsNullOrWhiteSpace(Title) ? null : _titleId)"
+                 aria-labelledby="@(RendersTitle ? _titleId : null)"
+                 aria-label="@(RendersTitle || string.IsNullOrWhiteSpace(Title) ? null : Title)"
+                 tabindex="-1"
                  data-active="@_shown.ToString()"
                  class="@DialogCssClass"
                  @onmousedown:stopPropagation="true">
@@ -127,8 +135,19 @@
     [Parameter]
     public bool CloseOnEscape { get; set; } = true;
 
+    /// <summary>
+    /// Enter in a field of the dialog's body invokes <see cref="OnSubmitAttempted"/>. Enter on a button, link, file
+    /// picker or list option does only what that control does, and Enter on the dialog itself does nothing. In a
+    /// textarea or editable text Enter starts a new line and Ctrl+Enter (Cmd+Enter) submits.
+    /// </summary>
     [Parameter]
     public bool SubmitOnEnter { get; set; }
+
+    /// <summary>
+    /// Invokes <see cref="OnClose"/> as the dialog starts to close, before its close animation, rather than after it.
+    /// </summary>
+    [Parameter]
+    public bool InvokeOnCloseBeforeAnimation { get; set; }
 
     [Parameter]
     public bool Large { get; set; }
@@ -176,6 +195,18 @@
     private bool _hasOpenOverlay;
     private readonly string _titleId = $"devity-dialog-title-{Guid.NewGuid():N}";
     private ElementReference _body;
+    private ElementReference _panel;
+    private IJSObjectReference? _dialogModule;
+    private DotNetObjectReference<DevityDialog>? _selfReference;
+    private bool _submitOnEnterAttached;
+
+    // Counts Show and Close calls, so one that an earlier call's wait outlives (Show during the close animation,
+    // Close while opening, Close twice) leaves the dialog as the last call asked.
+    private int _transition;
+    private bool _closing;
+
+    // aria-labelledby only names a title that is on the page; otherwise the Title is the dialog's name.
+    private bool RendersTitle => ShowHeader && HeaderContent is null && !string.IsNullOrWhiteSpace(Title);
 
     private string ResolvedCancelButtonText => CancelButtonText ?? Localize("Cancel");
     private string ResolvedSubmitButtonText => SubmitButtonText ?? Localize("Submit");
@@ -198,12 +229,24 @@
 
     public async Task Show()
     {
+        var transition = ++_transition;
+        _closing = false;
+
         if (!_triggeredShow)
         {
             _triggeredShow = true;
             _shown = false;
             await InvokeAsync(StateHasChanged);
+            await RememberFocus();
             await Task.Delay(50);
+
+            // Closed (or shown again) while it was opening.
+            if (transition != _transition)
+                return;
+        }
+        else if (!_shown)
+        {
+            await RememberFocus();
         }
 
         _shown = true;
@@ -216,12 +259,33 @@
         if (!_triggeredShow)
             return;
 
+        var transition = ++_transition;
+        var wasShown = _shown;
+        var alreadyClosing = _closing;
+        _closing = true;
+
+        if (InvokeOnCloseBeforeAnimation && !alreadyClosing)
+            await OnClose.InvokeAsync();
+
         _shown = false;
         await InvokeAsync(StateHasChanged);
+
+        if (wasShown)
+            await ReturnFocus();
+
         await Task.Delay(AnimationMilliseconds);
+
+        // Shown again, or closed again, during the animation: that call decides.
+        if (transition != _transition)
+            return;
+
+        _closing = false;
         _triggeredShow = false;
+        _submitOnEnterAttached = false;
         await InvokeAsync(StateHasChanged);
-        await OnClose.InvokeAsync();
+
+        if (!InvokeOnCloseBeforeAnimation)
+            await OnClose.InvokeAsync();
     }
 
     public async Task Cancel()
@@ -266,16 +330,107 @@
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
+        // Enter is the script's (SubmitFromEnterInField): only it can tell a field from a button.
         if (e.Key == "Escape" && CloseOnEscape)
-        {
             await Cancel();
+    }
+
+    /// <summary>
+    /// Called by the dialog's script for <see cref="SubmitOnEnter"/> when Enter is pressed in a field of the body.
+    /// Not meant to be called from app code.
+    /// </summary>
+    [JSInvokable]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public async Task SubmitFromEnterInField()
+    {
+        if (!SubmitOnEnter || !_shown)
             return;
+
+        // Like a plain Enter: moving focus off the field first commits its value (@bind updates on change).
+        await _body.FocusAsync();
+        await Submit();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_triggeredShow || !SubmitOnEnter || _submitOnEnterAttached || _body.Id is null)
+            return;
+
+        _submitOnEnterAttached = true;
+        var module = await GetDialogModule();
+        if (module is null)
+            return;
+
+        _selfReference ??= DotNetObjectReference.Create(this);
+        await InvokeDialogScript(() => module.InvokeVoidAsync("submitOnEnterFromFields", _body, _selfReference));
+    }
+
+    // Remembers what has focus as the dialog opens, so closing can give it back (or, if that's gone, to the dialog
+    // underneath, so Escape goes on working there).
+    private async Task RememberFocus()
+    {
+        // Called from an event handler, Show's render waits until the handler yields: until then _panel would still
+        // be the element of the last time the dialog was open.
+        await Task.Yield();
+
+        if (_panel.Id is null || await GetDialogModule() is not { } module)
+            return;
+
+        await InvokeDialogScript(() => module.InvokeVoidAsync("rememberFocus", _panel));
+    }
+
+    private async Task ReturnFocus()
+    {
+        // The same for Close's render: the panel is data-active=False on the page before focus moves.
+        await Task.Yield();
+
+        if (_panel.Id is null || await GetDialogModule() is not { } module)
+            return;
+
+        await InvokeDialogScript(() => module.InvokeVoidAsync("returnFocus", _panel));
+    }
+
+    private async Task<IJSObjectReference?> GetDialogModule()
+    {
+        if (_dialogModule is not null)
+            return _dialogModule;
+
+        try
+        {
+            _dialogModule = await JSRuntime.InvokeAsync<IJSObjectReference?>("import", "./_content/Devity.Blazor/devity-dialog.js");
+        }
+        catch (JSDisconnectedException)
+        {
         }
 
-        if (e.Key == "Enter" && SubmitOnEnter)
+        return _dialogModule;
+    }
+
+    private static async Task InvokeDialogScript(Func<ValueTask> invoke)
+    {
+        try
         {
-            await _body.FocusAsync();
-            await Submit();
+            await invoke();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone (e.g. the tab was closed), and the page with it.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _selfReference?.Dispose();
+
+        if (_dialogModule is null)
+            return;
+
+        try
+        {
+            await _dialogModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
         }
     }
 

@@ -246,6 +246,7 @@ Supported parameters:
 - `ChildContent`: required dialog body content
 - `HeaderContent`, `FooterContent`, `CloseButtonContent`: optional custom regions
 - `OnShown`, `OnCancel`, `OnClose`, `OnSubmitAttempted`: lifecycle callbacks
+- `InvokeOnCloseBeforeAnimation`: invoke `OnClose` as the dialog starts to close instead of after its close animation
 - `ShowHeader`, `ShowFooter`, `ShowCloseButton`: toggle default regions and close button
 - `CloseOnOverlayClick`, `CloseOnEscape`, `SubmitOnEnter`: keyboard and overlay behavior
 - `Large`, `FullWidth`, `DangerSubmit`: default layout and submit button variants
@@ -253,6 +254,19 @@ Supported parameters:
 - `Class`: extra classes applied to the dialog panel
 - `OverlayClass`: extra classes applied to the overlay
 - `AnimationMilliseconds`: close animation delay before the dialog is removed
+- Any other attribute (`style`, `data-*`, ...) is applied to the overlay
+
+Focus and keyboard:
+
+- When the dialog opens, its first field takes focus. A dialog without a field (a confirmation, say) focuses itself instead of its first button, so the `Enter` that opened it can't press one of its buttons; `Tab` moves on to them. Inputs that act like buttons (button, submit, reset, image, file) don't count as fields.
+- `Tab` and `Shift+Tab` are trapped inside the open dialog.
+- `Escape` cancels the dialog when `CloseOnEscape` is `true`.
+- With `SubmitOnEnter`, `Enter` in a field of the dialog's body invokes `OnSubmitAttempted`. `Enter` on a button, link, file picker or list option does only what that control does, and `Enter` on the dialog itself does nothing. In a textarea or editable text, `Enter` starts a new line and `Ctrl+Enter` (`Cmd+Enter`) submits.
+- When the dialog closes, focus goes back to what had it when the dialog opened, usually the button that opened it. If that element is gone or hidden, focus goes to the dialog underneath, so `Escape` still works there. If focus has already moved out of the dialog, it is left where it is.
+- Keys pressed in the dialog don't reach `@onkeydown` handlers around it, so one `Escape` in a dialog inside another dialog closes only the inner one.
+- Calling `Show()` during the close animation keeps the dialog open, and calling `Close()` while it opens closes it: the last call wins, and `OnClose` runs once.
+
+The dialog loads `_content/Devity.Blazor/devity-dialog.js` itself the first time it opens, so there is nothing to add to the host page.
 
 Styling hooks:
 
@@ -269,13 +283,80 @@ Styling hooks:
 .devity-dialog-submit-button-danger
 ```
 
-Override those classes in your app stylesheet for app-specific spacing, buttons, widths, colors, or stacking behavior such as `z-index`.
+Override those classes in your app stylesheet for app-specific spacing, buttons, widths, colors, or stacking behavior such as `z-index`. For colors, sizes and stacking, the custom properties below are usually enough.
 
-Keyboard behavior:
+CSS custom properties. Each one is read with its default as the fallback, so set only what you change. You can set them on `:root`, on your own `.dark` class, on a container, or on one dialog through `OverlayClass` or `style`:
 
-- `Tab` and `Shift+Tab` are trapped inside the open dialog.
-- `Escape` cancels the dialog when `CloseOnEscape` is `true`.
-- `Enter` invokes `OnSubmitAttempted` when `SubmitOnEnter` is `true`.
+| Property | Default | Styles |
+| --- | --- | --- |
+| `--devity-dialog-z-index` | `1050` | Overlay stacking order |
+| `--devity-dialog-overlay-background` | `rgb(0 0 0 / 40%)` | Overlay behind the open dialog |
+| `--devity-dialog-max-width` | `32rem` | Panel width |
+| `--devity-dialog-large-max-width` | `48rem` | Panel width with `Large` |
+| `--devity-dialog-radius` | `0.5rem` | Panel corners |
+| `--devity-dialog-hidden-transform` | `translateY(500%)` | Panel while opening and closing |
+| `--devity-dialog-shown-transform` | `none` | Panel while open |
+| `--devity-dialog-background` | white | Panel background |
+| `--devity-dialog-color` | inherited from the page | Panel text |
+| `--devity-dialog-divider-color` | gray 200 | Lines between header, body and footer |
+| `--devity-dialog-title-color` | gray 900 | Title |
+| `--devity-dialog-close-color` | gray 500 | Close button |
+| `--devity-dialog-close-hover-background` | gray 100 | Close button on hover and keyboard focus |
+| `--devity-dialog-close-hover-color` | gray 900 | Close button on hover and keyboard focus |
+| `--devity-dialog-cancel-background` | gray 100 | Cancel button |
+| `--devity-dialog-cancel-color` | gray 900 | Cancel button text |
+| `--devity-dialog-cancel-hover-background` | gray 200 | Cancel button on hover |
+| `--devity-dialog-submit-background` | `--devity-primary-color` | Submit button |
+| `--devity-dialog-submit-color` | white | Submit button text |
+| `--devity-dialog-submit-hover-background` | `--devity-primary-hover-color` | Submit button on hover |
+| `--devity-dialog-danger-background` | red 600 | Submit button with `DangerSubmit` |
+| `--devity-dialog-danger-hover-background` | red 700 | Submit button with `DangerSubmit`, on hover |
+| `--devity-dialog-danger-color` | `--devity-dialog-submit-color` | Submit button text with `DangerSubmit` |
+| `--devity-dialog-spinner-color` | `#fff` | Spinner shown while `OnSubmitAttempted` runs |
+
+Dark mode: put the ready-made `devity-dark` class on `<html>`, on a container, or on one dialog's `OverlayClass`. Your own rules for the same element win over it, so you can change single values:
+
+```html
+<html class="devity-dark">
+```
+
+To use your own palette, set the properties under your app's dark class, or under `prefers-color-scheme` to follow the system:
+
+```css
+.dark {
+    --devity-dialog-overlay-background: rgb(15 23 42 / 70%);
+    --devity-dialog-background: #18181b;
+    --devity-dialog-color: #e4e4e7;
+    --devity-dialog-divider-color: #3f3f46;
+    --devity-dialog-title-color: #fafafa;
+    --devity-dialog-close-color: #a1a1aa;
+    --devity-dialog-close-hover-background: #27272a;
+    --devity-dialog-close-hover-color: #fafafa;
+    --devity-dialog-cancel-background: #27272a;
+    --devity-dialog-cancel-color: #e4e4e7;
+    --devity-dialog-cancel-hover-background: #3f3f46;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --devity-dialog-background: #18181b;
+        /* ... */
+    }
+}
+```
+
+Stacked dialogs: a dialog opened from a button inside another one paints on top when it comes later in the markup. When it comes earlier, give it a higher z-index:
+
+```razor
+<DevityDialog @ref="_confirmDelete" Title="Delete the card?" DangerSubmit
+              style="--devity-dialog-z-index: 1060">
+    ...
+</DevityDialog>
+```
+
+Dialogs inside a dialog: a dialog can also be rendered inside another dialog's `ChildContent`. The open panel has no transform, so the inner dialog covers the whole page. The panel is `position: relative`, so absolutely positioned content is still placed and clipped against it. A `--devity-dialog-shown-transform` other than `none` clips an inner dialog to the panel again.
+
+Accessible name: the dialog is labelled by its title. Without the default header (`ShowHeader="false"` or `HeaderContent`), `Title` becomes its `aria-label`.
 
 ### `FocusTrap`
 
@@ -294,9 +375,13 @@ Supported parameters:
 
 - `ChildContent`: required trapped content
 - `Active`: enables or disables the trap
-- `FocusOnActivate`: focuses the first input, first focusable element, or trap container when activated
+- `FocusOnActivate`: when activated, focuses the first field, or else `FocusTarget`, never the first button or link. Inputs that act like buttons (button, submit, reset, image, file) don't count as fields. Defaults to `true`.
+- `FocusTarget`: the element that takes focus for the trap when there is no field, or nothing to `Tab` to, such as a panel with `tabindex="-1"`. `Shift+Tab` from it wraps to the last focusable element. Defaults to the container.
 - `Class`: classes applied to the trap container
 - `TabIndex`: trap container tabindex, defaults to `-1`
+- Any other attribute is applied to the trap container
+
+Key presses inside the trap don't reach the `@onkeydown` handlers of elements around it, so `Escape` in a dialog inside another dialog doesn't also close the outer one.
 
 ### `Toasts`
 

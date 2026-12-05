@@ -3,10 +3,12 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
 
+@* Keys pressed inside stay inside: Escape in a dialog inside another doesn't also reach the outer one. *@
 <div @ref="_container"
      class="@Class"
      tabindex="@TabIndex"
-     @attributes="AdditionalAttributes">
+     @attributes="AdditionalAttributes"
+     @onkeydown:stopPropagation>
     @ChildContent
 </div>
 
@@ -17,6 +19,10 @@
     [Parameter]
     public bool Active { get; set; } = true;
 
+    /// <summary>
+    /// When activated, focus the first field, else <see cref="FocusTarget"/>, never the first button or link.
+    /// Inputs that act like buttons (button, submit, reset, image, file) don't count as fields.
+    /// </summary>
     [Parameter]
     public bool FocusOnActivate { get; set; } = true;
 
@@ -25,6 +31,14 @@
 
     [Parameter]
     public int TabIndex { get; set; } = -1;
+
+    /// <summary>
+    /// The element that takes focus on the trap's behalf when there is no field, or nothing to Tab to, e.g. a dialog
+    /// panel with <c>tabindex="-1"</c>. Shift+Tab from it wraps to the last focusable element. Defaults to the
+    /// container.
+    /// </summary>
+    [Parameter]
+    public ElementReference? FocusTarget { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
@@ -51,7 +65,9 @@
         if (_focusTrapModule is null)
             return;
 
-        await _focusTrapModule.InvokeVoidAsync("activateFocusTrap", _container, FocusOnActivate);
+        // A reference to an element not rendered yet has no id, and the container stands in for it.
+        var focusTarget = FocusTarget?.Id is null ? null : FocusTarget;
+        await _focusTrapModule.InvokeVoidAsync("activateFocusTrap", _container, FocusOnActivate, focusTarget);
         _active = true;
     }
 

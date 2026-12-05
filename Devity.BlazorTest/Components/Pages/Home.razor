@@ -27,6 +27,125 @@ Welcome to your new app.
 
 <TestObjectDialog @ref="_dialog" OnSubmit="SaveDialog" OnDismissed="CancelDialog" />
 
+<section class="mt-5">
+	<h2>Dialog behaviour</h2>
+	<p class="text-muted">
+		Keyboard and focus cases for <code>DevityDialog</code>. Closing a dialog gives focus back to what opened it,
+		a dialog without a field focuses itself, and with <code>SubmitOnEnter</code> only Enter in a field submits.
+		The log below lists what each dialog reported.
+	</p>
+
+	<div class="d-flex flex-wrap align-items-center gap-4 mb-3">
+		<div>
+			<label class="form-label me-2" for="dialog-theme">Theme</label>
+			<select id="dialog-theme" class="form-select form-select-sm d-inline-block w-auto" @bind="_theme">
+				<option value="">Light (default)</option>
+				<option value="devity-dark">Dark preset (.devity-dark)</option>
+				<option value="demo-app-theme">App's own variables (as under .dark)</option>
+				<option value="demo-system-theme">Follow the system (prefers-color-scheme)</option>
+			</select>
+		</div>
+	</div>
+
+	<div class="d-flex flex-wrap gap-2">
+		<button type="button" class="btn btn-outline-secondary" id="open-confirm" @onclick="() => _confirmDialog!.Show()">Confirmation (no fields)</button>
+		<button type="button" class="btn btn-outline-secondary" id="open-bare" @onclick="() => _bareDialog!.Show()">Nothing to focus</button>
+		<button type="button" class="btn btn-outline-secondary" id="open-enter" @onclick="() => _enterDialog!.Show()">Submit on Enter</button>
+		<button type="button" class="btn btn-outline-secondary" id="open-stacked" @onclick="() => _stackedFirst!.Show()">Stacked dialogs</button>
+		<button type="button" class="btn btn-outline-secondary" id="open-nested" @onclick="() => _nestedOuter!.Show()">Dialog inside a dialog</button>
+	</div>
+
+	<ul id="dialog-log" class="mt-3 small list-unstyled">
+		@foreach (var entry in _log.TakeLast(8))
+		{
+			<li>@entry</li>
+		}
+	</ul>
+</section>
+
+@* The theme's custom properties reach the dialogs through this wrapper, as they would from an app's <html class="dark">. *@
+<div class="@_theme">
+	<DevityDialog @ref="_confirmDialog"
+				  Title="Delete the card?"
+				  SubmitButtonText="Delete"
+				  DangerSubmit
+				  OnSubmitAttempted="ConfirmDelete"
+				  OnCancel='() => Log("confirmation: cancelled")'
+				  OnClose='() => Log("confirmation: closed")'>
+		<p>This can't be undone.</p>
+	</DevityDialog>
+
+	<DevityDialog @ref="_bareDialog"
+				  Title="Nothing to focus"
+				  ShowHeader="false"
+				  ShowFooter="false"
+				  OnCancel='() => Log("nothing to focus: cancelled")'>
+		<p>No header, no buttons and no fields. Escape or a click outside closes it.</p>
+	</DevityDialog>
+
+	<DevityDialog @ref="_enterDialog"
+				  Title="Submit on Enter"
+				  SubmitOnEnter
+				  OnSubmitAttempted='() => Log($"enter: submitted \"{_enterText}\"")'
+				  OnCancel='() => Log("enter: cancelled")'>
+		<div class="mb-3">
+			<label class="form-label" for="enter-text">Name</label>
+			<input id="enter-text" class="form-control" @bind="_enterText" />
+		</div>
+		<div class="mb-3">
+			<label class="form-label" for="enter-notes">Notes (Enter: new line, Ctrl+Enter: submit)</label>
+			<textarea id="enter-notes" class="form-control" rows="2"></textarea>
+		</div>
+		<div class="mb-3">
+			<label class="form-label" for="enter-file">File</label>
+			<input id="enter-file" class="form-control" type="file" />
+		</div>
+		<div class="mb-3">
+			<DevitySelect Items="_selectOptions" @bind-Value="_enterSelection" />
+		</div>
+		<button type="button" id="enter-body-button" class="btn btn-outline-secondary" @onclick='() => Log("enter: body button clicked")'>Button in the body</button>
+	</DevityDialog>
+
+	@* Declared before the dialog it opens over, as Ticky does: the higher z-index keeps it on top. *@
+	<DevityDialog @ref="_stackedSecond"
+				  Title="Delete the card?"
+				  SubmitButtonText="Delete"
+				  DangerSubmit
+				  OnSubmitAttempted="ConfirmStackedDelete"
+				  OnCancel='() => Log("stacked second: cancelled")'
+				  OnClose='() => Log("stacked second: closed")'
+				  style="--devity-dialog-z-index: 1060">
+		<p>Opened over another dialog. After it closes, Escape should still close the one underneath.</p>
+	</DevityDialog>
+
+	<DevityDialog @ref="_stackedFirst"
+				  Title="Edit the card"
+				  SubmitOnEnter
+				  OnSubmitAttempted='() => Log("stacked first: submitted")'
+				  OnCancel='() => Log("stacked first: cancelled")'
+				  OnClose='() => Log("stacked first: closed")'>
+		<div class="mb-3">
+			<label class="form-label" for="stacked-text">Title</label>
+			<input id="stacked-text" class="form-control" />
+		</div>
+		<button type="button" id="open-stacked-second" class="btn btn-outline-danger" @onclick="() => _stackedSecond!.Show()">Delete&hellip;</button>
+	</DevityDialog>
+
+	@* The inner dialog covers the page, and Escape there closes only the inner one. *@
+	<DevityDialog @ref="_nestedOuter"
+				  Title="Outer dialog"
+				  OnCancel='() => Log("nested outer: cancelled")'>
+		<p>The next dialog is rendered inside this one's content.</p>
+		<button type="button" id="open-nested-inner" class="btn btn-outline-secondary" @onclick="() => _nestedInner!.Show()">Open the inner dialog</button>
+
+		<DevityDialog @ref="_nestedInner"
+					  Title="Inner dialog"
+					  OnCancel='() => Log("nested inner: cancelled")'>
+			<input id="nested-inner-text" class="form-control" />
+		</DevityDialog>
+	</DevityDialog>
+</div>
+
 @code {
 	[CascadingParameter(Name = Constants.CascadingParameters.Toasts)]
 	public Toasts Toasts { get; set; } = null!;
@@ -63,6 +182,38 @@ Welcome to your new app.
 	private void CancelDialog()
 	{
 		Toasts.RunToast(new("Dialog was dismissed.", Toasts.ToastType.Info));
+	}
+
+	private string _theme = string.Empty;
+
+	private DevityDialog? _confirmDialog;
+	private DevityDialog? _bareDialog;
+	private DevityDialog? _enterDialog;
+	private DevityDialog? _stackedFirst;
+	private DevityDialog? _stackedSecond;
+	private DevityDialog? _nestedOuter;
+	private DevityDialog? _nestedInner;
+	private string? _enterText;
+	private Toasts.ToastType? _enterSelection;
+	private readonly List<string> _log = [];
+	private int _logCount;
+
+	private void Log(string entry)
+	{
+		_log.Add($"{++_logCount}. {entry}");
+		StateHasChanged();
+	}
+
+	private async Task ConfirmDelete()
+	{
+		Log("confirmation: submitted");
+		await _confirmDialog!.Close();
+	}
+
+	private async Task ConfirmStackedDelete()
+	{
+		Log("stacked second: submitted");
+		await _stackedSecond!.Close();
 	}
 
 }
