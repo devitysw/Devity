@@ -263,10 +263,11 @@ Focus and keyboard:
 - When the dialog opens, its first field takes focus. A dialog without a field (a confirmation, say) focuses itself instead of its first button, so the `Enter` that opened it can't press one of its buttons; `Tab` moves on to them. Inputs that act like buttons (button, submit, reset, image, file) don't count as fields. With `FocusFirstField="false"` the dialog focuses itself even when it has a field.
 - `Tab` and `Shift+Tab` are trapped inside the open dialog.
 - `Escape` cancels the dialog when `CloseOnEscape` is `true`.
-- With `SubmitOnEnter`, `Enter` in a field of the dialog's body invokes `OnSubmitAttempted`. `Enter` on a button, link, file picker or list option does only what that control does, and `Enter` on the dialog itself does nothing. In a textarea or editable text, `Enter` starts a new line and `Ctrl+Enter` (`Cmd+Enter`) submits.
+- With `SubmitOnEnter`, `Enter` in a field of the dialog's body invokes `OnSubmitAttempted`. `Enter` on a button, link, file picker or list option does only what that control does, and `Enter` on the dialog itself does nothing. In a textarea or editable text, `Enter` starts a new line and `Ctrl+Enter` (`Cmd+Enter`) submits. If the dialog is still open after the submit (the input was refused, the save failed), the field gets focus back, so typing goes on there.
 - When the dialog closes, focus goes back to what had it when the dialog opened, usually the button that opened it. If that element is gone or hidden, focus goes to the dialog underneath, so `Escape` still works there. If focus has already moved out of the dialog, it is left where it is.
 - Keys pressed in the dialog don't reach `@onkeydown` handlers around it, so one `Escape` in a dialog inside another dialog closes only the inner one.
 - Calling `Show()` during the close animation keeps the dialog open, and calling `Close()` while it opens closes it: the last call wins, and `OnClose` runs once.
+- `Show()` also works while the page prerenders (called from `OnInitializedAsync` or `OnParametersSetAsync`, say): the dialog renders open without calling into the page, which prerendering doesn't allow.
 
 The dialog loads `_content/Devity.Blazor/devity-dialog.js` itself the first time it opens, so there is nothing to add to the host page.
 

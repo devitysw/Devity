@@ -121,12 +121,31 @@ export function submitOnEnterFromFields(body, dialog) {
         }
 
         if (isSubmittingField(target, event)) {
+            body.devityEnterField = target;
             dialog.invokeMethodAsync('SubmitFromEnterInField');
         }
     };
 
     body.addEventListener('keydown', listener);
     body.devitySubmitOnEnter = listener;
+}
+
+/**
+ * SubmitOnEnter, after a submit that left the dialog open (the input was refused, the save failed): gives the field
+ * Enter was pressed in its focus back from the body, which took it to commit the field's value. Not if focus has
+ * moved on since, or the field is gone.
+ */
+export function refocusEnterField(body) {
+    if (!body) {
+        return;
+    }
+
+    const field = body.devityEnterField;
+    delete body.devityEnterField;
+
+    if (field?.isConnected && body.contains(field) && document.activeElement === body) {
+        field.focus({ preventScroll: true });
+    }
 }
 
 function isSubmittingField(element, event) {

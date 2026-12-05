@@ -358,6 +358,10 @@
         // Like a plain Enter: moving focus off the field first commits its value (@bind updates on change).
         await _body.FocusAsync();
         await Submit();
+
+        // Still open (the input was refused, the save failed): the field gets focus back, so typing goes on there.
+        if (_shown && await GetDialogModule() is { } module)
+            await InvokeDialogScript(() => module.InvokeVoidAsync("refocusEnterField", _body));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -410,6 +414,11 @@
         }
         catch (JSDisconnectedException)
         {
+        }
+        catch (InvalidOperationException)
+        {
+            // Prerendering (Show called from OnInitializedAsync, say): there is no page to call yet. The dialog still
+            // opens, with no focus to remember.
         }
 
         return _dialogModule;

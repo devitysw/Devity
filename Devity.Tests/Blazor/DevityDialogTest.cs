@@ -772,6 +772,26 @@ public class DevityDialogTest
         Assert.That(cut.Instance.IsOpen, Is.False);
     }
 
+    [Test]
+    public async Task ShowAndCloseWorkWhilePrerendering()
+    {
+        using var ctx = new Bunit.TestContext();
+        var closed = false;
+        SetupDialogJavascript(ctx);
+        ctx.Services.AddSingleton<IJSRuntime>(new PrerenderingDialogScript(ctx.JSInterop.JSRuntime));
+        var cut = RenderDialog(ctx, parameters => parameters.Add(p => p.OnClose, () => closed = true));
+
+        await cut.InvokeAsync(cut.Instance.Show);
+
+        Assert.That(cut.Instance.IsShown, Is.True);
+        Assert.That(cut.Markup, Does.Contain("Dialog body"));
+
+        await cut.InvokeAsync(cut.Instance.Close);
+
+        Assert.That(closed, Is.True);
+        Assert.That(cut.Instance.IsOpen, Is.False);
+    }
+
     // Show and Close called while the other is still running.
 
     [Test]
@@ -941,6 +961,45 @@ public class DevityDialogTest
     }
 
     [Test]
+    public async Task SubmitFromEnterInFieldGivesTheFieldFocusBackWhenTheDialogStaysOpen()
+    {
+        using var ctx = new Bunit.TestContext();
+        var module = ctx.JSInterop.SetupModule(DialogModule);
+        var refocusesDuringSubmit = -1;
+        var cut = RenderDialog(ctx, parameters => parameters
+            .Add(p => p.SubmitOnEnter, true)
+            .Add(p => p.OnSubmitAttempted, () => refocusesDuringSubmit = module.Invocations["refocusEnterField"].Count));
+        await cut.InvokeAsync(cut.Instance.Show);
+        var body = (ElementReference)module.Invocations["submitOnEnterFromFields"].Single().Arguments[0]!;
+
+        await cut.InvokeAsync(cut.Instance.SubmitFromEnterInField);
+
+        // The input was refused: the script gives focus back to the field once the submit is over.
+        Assert.That(refocusesDuringSubmit, Is.Zero);
+        var refocus = module.Invocations["refocusEnterField"].Single();
+        Assert.That(((ElementReference)refocus.Arguments[0]!).Id, Is.EqualTo(body.Id));
+    }
+
+    [Test]
+    public async Task SubmitFromEnterInFieldLeavesFocusAloneWhenTheSubmitClosesTheDialog()
+    {
+        using var ctx = new Bunit.TestContext();
+        var module = ctx.JSInterop.SetupModule(DialogModule);
+        DevityDialog? dialog = null;
+        var cut = RenderDialog(ctx, parameters => parameters
+            .Add(p => p.SubmitOnEnter, true)
+            .Add(p => p.OnSubmitAttempted, () => dialog!.Close()));
+        dialog = cut.Instance;
+        await cut.InvokeAsync(cut.Instance.Show);
+
+        await cut.InvokeAsync(cut.Instance.SubmitFromEnterInField);
+
+        Assert.That(cut.Instance.IsShown, Is.False);
+        Assert.That(module.Invocations["refocusEnterField"], Is.Empty);
+        Assert.That(module.Invocations["returnFocus"], Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public async Task SubmitOnEnterHandsTheNewBodyToTheScriptEachTimeTheDialogOpens()
     {
         using var ctx = new Bunit.TestContext();
@@ -1099,5 +1158,24 @@ public class DevityDialogTest
     private static void SetupDialogJavascript(Bunit.TestContext ctx)
     {
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+    }
+
+    /// <summary>
+    /// Refuses the dialog's script as Blazor refuses every call into the page while prerendering; other calls (the
+    /// focus trap's, which prerendering never makes since it runs no OnAfterRender) go through.
+    /// </summary>
+    private sealed class PrerenderingDialogScript(IJSRuntime inner) : IJSRuntime
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
+            IsDialogScript(identifier, args) ? throw Refused() : inner.InvokeAsync<TValue>(identifier, args);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            IsDialogScript(identifier, args) ? throw Refused() : inner.InvokeAsync<TValue>(identifier, cancellationToken, args);
+
+        private static bool IsDialogScript(string identifier, object?[]? args) =>
+            identifier == "import" && Equals(args?[0], DialogModule);
+
+        private static InvalidOperationException Refused() =>
+            new("JavaScript interop calls cannot be issued at this time. This is because the component is being statically rendered.");
     }
 }

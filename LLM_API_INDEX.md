@@ -18,7 +18,8 @@ Update this file whenever a public member is added, renamed, or removed in any p
   on open even with a field); other attributes go on the overlay.
   Built-in behaviour: focus returns to the opener on close (else to the dialog underneath); a dialog with no field
   focuses its panel; keys don't propagate out of the dialog; `SubmitOnEnter` submits only from a body field
-  (textarea Enter = new line, Ctrl/Cmd+Enter submits); the last of overlapping `Show()`/`Close()` calls wins.
+  (textarea Enter = new line, Ctrl/Cmd+Enter submits; the field gets focus back if the dialog stays open); the last
+  of overlapping `Show()`/`Close()` calls wins; `Show()` works while prerendering (no script calls then).
   Methods: `Show()`, `Close()`, `Cancel()`, `Submit()` (all `Task`); `SubmitFromEnterInField()` is the
   `[JSInvokable]` callback of `wwwroot/devity-dialog.js`, not for app code. `@implements IAsyncDisposable`.
   CSS custom properties (`Devity.Blazor/app.css`, defaults = the var() fallbacks): `--devity-dialog-` +
