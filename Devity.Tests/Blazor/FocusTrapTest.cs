@@ -66,6 +66,21 @@ public class FocusTrapTest
     }
 
     [Test]
+    public void FocusFirstFieldOffIsSentOnlyWhenOff()
+    {
+        using var ctx = new Bunit.TestContext();
+        var module = SetupModule(ctx);
+
+        ctx.RenderComponent<FocusTrap>(parameters => parameters
+            .Add(p => p.FocusFirstField, false)
+            .AddChildContent("<input />"));
+
+        var activate = module.Invocations["activateFocusTrap"].Single();
+        Assert.That(activate.Arguments, Has.Count.EqualTo(4));
+        Assert.That(activate.Arguments[3], Is.False);
+    }
+
+    [Test]
     public void DoesNotLoadItsScriptWhileInactive()
     {
         using var ctx = new Bunit.TestContext();

@@ -14,7 +14,8 @@ Update this file whenever a public member is added, renamed, or removed in any p
   `ShowFooter`, `ShowCloseButton`, `CloseOnOverlayClick`, `CloseOnEscape`, `SubmitOnEnter`,
   `Large`, `FullWidth`, `DangerSubmit`, `CancelButtonText`, `SubmitButtonText`,
   `CloseButtonTitle`, `OverlayClass`, `Class`, `AnimationMilliseconds`, `InvokeOnCloseBeforeAnimation`
-  (`OnClose` before the close animation, not after); other attributes go on the overlay.
+  (`OnClose` before the close animation, not after), `FocusFirstField` (default `true`; `false` focuses the panel
+  on open even with a field); other attributes go on the overlay.
   Built-in behaviour: focus returns to the opener on close (else to the dialog underneath); a dialog with no field
   focuses its panel; keys don't propagate out of the dialog; `SubmitOnEnter` submits only from a body field
   (textarea Enter = new line, Ctrl/Cmd+Enter submits); the last of overlapping `Show()`/`Close()` calls wins.
@@ -28,7 +29,8 @@ Update this file whenever a public member is added, renamed, or removed in any p
   `danger-background`, `danger-hover-background`, `danger-color`, `spinner-color`. Class `.devity-dark` is a
   ready-made dark set.
 - **`DialogBase`** (`Devity.Blazor/DialogBase.razor`) — base class to inherit for a component that
-  wraps/drives a `DevityDialog`. Members: `Open()`, `OpenAsync()` (auto-focuses `FocusElement`:
+  wraps/drives a `DevityDialog`. Members: `Open()`, `OpenAsync()` (calls `OnOpen()`, renders the component so the
+  dialog opens with what `OnOpen` set, shows it, then focuses `FocusElement`:
   `InputText`/`InputTextArea`/`ElementReference`), overridable `OnOpen()`.
 - **`DevitySelect<TValue>`** (`Devity.Blazor/DevitySelect.razor`) — generic searchable select bound
   like a normal Blazor input. Parameters: `Items` (`Dictionary<string, TValue?>`), `Value`,
@@ -36,7 +38,7 @@ Update this file whenever a public member is added, renamed, or removed in any p
   (the combobox's accessible name), `OnOpen`, `OnClosed`.
 - **`FocusTrap`** (`Devity.Blazor/FocusTrap.razor`) — traps keyboard focus within `ChildContent`.
   Parameters: `ChildContent`, `Active`, `FocusOnActivate` (first field, else `FocusTarget`; never a button),
-  `FocusTarget` (`ElementReference?`, defaults to the container), `Class`, `TabIndex`; other attributes go on
+  `FocusFirstField` (default `true`; `false` focuses `FocusTarget` even with a field), `FocusTarget` (`ElementReference?`, defaults to the container), `Class`, `TabIndex`; other attributes go on
   the container. Keydown doesn't propagate out of it. `@implements IAsyncDisposable`.
 - **`Name<TValue>`** (`Devity.Blazor/Name.razor`) — renders a display name for a bound field via
   `For` (`Expression<Func<TValue>>`), e.g. for labels driven by data annotations.

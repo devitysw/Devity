@@ -19,9 +19,10 @@ const fieldSelector = [
  * Traps Tab inside `container` and, with `focusOnActivate`, focuses its first field, else `focusTarget`.
  *
  * `focusTarget` takes focus on the trap's behalf (a dialog's panel); without one, the container does. Shift+Tab
- * from it wraps to the last element instead of leaving the trap.
+ * from it wraps to the last element instead of leaving the trap. With `focusFirstField` false, `focusTarget` takes
+ * focus even when there is a field.
  */
-export function activateFocusTrap(container, focusOnActivate, focusTarget) {
+export function activateFocusTrap(container, focusOnActivate, focusTarget, focusFirstField = true) {
     if (!container) {
         return;
     }
@@ -63,8 +64,10 @@ export function activateFocusTrap(container, focusOnActivate, focusTarget) {
     container.addEventListener('keydown', trap);
     container.devityFocusTrap = trap;
 
-    if (focusOnActivate) {
+    if (focusOnActivate && focusFirstField) {
         focusFieldOrTarget(container, target);
+    } else if (focusOnActivate) {
+        target.focus({ preventScroll: true });
     }
 }
 

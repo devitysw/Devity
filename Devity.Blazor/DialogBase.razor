@@ -18,6 +18,10 @@
             return;
 
         OnOpen();
+
+        // Renders this component first, so the dialog opens with what OnOpen set, such as a title that says whether
+        // something is added or edited, not with what it showed last time.
+        StateHasChanged();
         await Dialog.Show();
 
         var element = FocusElement switch

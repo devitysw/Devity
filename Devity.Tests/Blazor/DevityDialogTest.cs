@@ -660,6 +660,22 @@ public class DevityDialogTest
     }
 
     [Test]
+    public async Task WithoutFocusFirstFieldThePanelTakesFocusEvenWithAField()
+    {
+        using var ctx = new Bunit.TestContext();
+        var cut = RenderDialog(ctx, parameters => parameters.Add(p => p.FocusFirstField, false));
+        var module = ctx.JSInterop.SetupModule(FocusTrapModule);
+
+        await cut.InvokeAsync(cut.Instance.Show);
+
+        var activate = module.Invocations["activateFocusTrap"].Single();
+        Assert.That(activate.Arguments, Has.Count.EqualTo(4));
+        Assert.That(activate.Arguments[1], Is.True);
+        Assert.That(activate.Arguments[2], Is.TypeOf<ElementReference>());
+        Assert.That(activate.Arguments[3], Is.False);
+    }
+
+    [Test]
     public async Task ShowRemembersFocusBeforeTheDialogTakesIt()
     {
         using var ctx = new Bunit.TestContext();

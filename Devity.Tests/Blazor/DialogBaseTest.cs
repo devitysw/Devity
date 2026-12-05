@@ -24,6 +24,20 @@ public class DialogBaseTest
     }
 
     [Test]
+    public async Task OpenAsyncRendersWhatOnOpenSetBeforeTheDialogShows()
+    {
+        using var ctx = new Bunit.TestContext();
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+        var cut = ctx.RenderComponent<TestDialog>();
+        string? titleWhenShown = null;
+        cut.Instance.WhenShown = () => titleWhenShown = cut.Find(".devity-dialog-title").TextContent;
+
+        await cut.InvokeAsync(cut.Instance.OpenAsync);
+
+        Assert.That(titleWhenShown, Is.EqualTo("Edit 1"));
+    }
+
+    [Test]
     public async Task OpenAsyncWithoutADialogDoesNothing()
     {
         using var ctx = new Bunit.TestContext();
@@ -45,6 +59,8 @@ public class DialogBaseTest
 
         public bool? ShownWhenOpened { get; private set; }
 
+        public Action? WhenShown { get; set; }
+
         protected override void OnOpen()
         {
             Opened++;
@@ -57,15 +73,16 @@ public class DialogBaseTest
                 return;
 
             builder.OpenComponent<DevityDialog>(0);
-            builder.AddAttribute(1, nameof(DevityDialog.Title), "Edit");
-            builder.AddAttribute(2, nameof(DevityDialog.ChildContent), (RenderFragment)(content =>
+            builder.AddAttribute(1, nameof(DevityDialog.Title), $"Edit {Opened}");
+            builder.AddAttribute(2, nameof(DevityDialog.OnShown), EventCallback.Factory.Create(this, () => WhenShown?.Invoke()));
+            builder.AddAttribute(3, nameof(DevityDialog.ChildContent), (RenderFragment)(content =>
             {
                 content.OpenElement(0, "input");
                 content.AddAttribute(1, "id", "field");
                 content.AddElementReferenceCapture(2, element => FocusElement = element);
                 content.CloseElement();
             }));
-            builder.AddComponentReferenceCapture(3, component => Dialog = (DevityDialog)component);
+            builder.AddComponentReferenceCapture(4, component => Dialog = (DevityDialog)component);
             builder.CloseComponent();
         }
     }

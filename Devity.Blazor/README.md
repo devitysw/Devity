@@ -250,6 +250,7 @@ Supported parameters:
 - `InvokeOnCloseBeforeAnimation`: invoke `OnClose` as the dialog starts to close instead of after its close animation
 - `ShowHeader`, `ShowFooter`, `ShowCloseButton`: toggle default regions and close button
 - `CloseOnOverlayClick`, `CloseOnEscape`, `SubmitOnEnter`: keyboard and overlay behavior
+- `FocusFirstField`: `false` focuses the dialog itself when it opens, even when it has a field, so no caret or phone keyboard appears until the user picks a field
 - `Large`, `FullWidth`, `DangerSubmit`: default layout and submit button variants
 - `CancelButtonText`, `SubmitButtonText`, `CloseButtonTitle`: default control text
 - `Class`: extra classes applied to the dialog panel
@@ -259,7 +260,7 @@ Supported parameters:
 
 Focus and keyboard:
 
-- When the dialog opens, its first field takes focus. A dialog without a field (a confirmation, say) focuses itself instead of its first button, so the `Enter` that opened it can't press one of its buttons; `Tab` moves on to them. Inputs that act like buttons (button, submit, reset, image, file) don't count as fields.
+- When the dialog opens, its first field takes focus. A dialog without a field (a confirmation, say) focuses itself instead of its first button, so the `Enter` that opened it can't press one of its buttons; `Tab` moves on to them. Inputs that act like buttons (button, submit, reset, image, file) don't count as fields. With `FocusFirstField="false"` the dialog focuses itself even when it has a field.
 - `Tab` and `Shift+Tab` are trapped inside the open dialog.
 - `Escape` cancels the dialog when `CloseOnEscape` is `true`.
 - With `SubmitOnEnter`, `Enter` in a field of the dialog's body invokes `OnSubmitAttempted`. `Enter` on a button, link, file picker or list option does only what that control does, and `Enter` on the dialog itself does nothing. In a textarea or editable text, `Enter` starts a new line and `Ctrl+Enter` (`Cmd+Enter`) submits.
@@ -377,6 +378,7 @@ Supported parameters:
 - `ChildContent`: required trapped content
 - `Active`: enables or disables the trap
 - `FocusOnActivate`: when activated, focuses the first field, or else `FocusTarget`, never the first button or link. Inputs that act like buttons (button, submit, reset, image, file) don't count as fields. Defaults to `true`.
+- `FocusFirstField`: with `FocusOnActivate`, `false` focuses `FocusTarget` straight away even when there is a field. Defaults to `true`.
 - `FocusTarget`: the element that takes focus for the trap when there is no field, or nothing to `Tab` to, such as a panel with `tabindex="-1"`. `Shift+Tab` from it wraps to the last focusable element. Defaults to the container.
 - `Class`: classes applied to the trap container
 - `TabIndex`: trap container tabindex, defaults to `-1`

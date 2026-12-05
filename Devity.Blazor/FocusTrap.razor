@@ -26,6 +26,13 @@
     [Parameter]
     public bool FocusOnActivate { get; set; } = true;
 
+    /// <summary>
+    /// With <see cref="FocusOnActivate"/>: false focuses <see cref="FocusTarget"/> (or the container) straight away
+    /// instead of the first field, so no field shows a caret, or opens a phone's keyboard, until the user picks one.
+    /// </summary>
+    [Parameter]
+    public bool FocusFirstField { get; set; } = true;
+
     [Parameter]
     public string Class { get; set; } = string.Empty;
 
@@ -67,7 +74,12 @@
 
         // A reference to an element not rendered yet has no id, and the container stands in for it.
         var focusTarget = FocusTarget?.Id is null ? null : FocusTarget;
-        await _focusTrapModule.InvokeVoidAsync("activateFocusTrap", _container, FocusOnActivate, focusTarget);
+
+        if (FocusFirstField)
+            await _focusTrapModule.InvokeVoidAsync("activateFocusTrap", _container, FocusOnActivate, focusTarget);
+        else
+            await _focusTrapModule.InvokeVoidAsync("activateFocusTrap", _container, FocusOnActivate, focusTarget, false);
+
         _active = true;
     }
 

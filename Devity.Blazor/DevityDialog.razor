@@ -14,6 +14,7 @@
                    Active="_shown"
                    Class="@OverlayCssClass"
                    FocusTarget="@(_panel.Id is null ? null : _panel)"
+                   FocusFirstField="FocusFirstField"
                    data-active="@_shown.ToString()"
                    @attributes="AdditionalAttributes"
                    @onmousedown="CancelFromOverlay"
@@ -142,6 +143,14 @@
     /// </summary>
     [Parameter]
     public bool SubmitOnEnter { get; set; }
+
+    /// <summary>
+    /// When the dialog opens, its first field takes focus. False focuses the dialog itself instead, so no field shows a
+    /// caret, or opens a phone's keyboard, until the user picks one: for a dialog that is mostly read whose first field
+    /// is an editable title, say. Escape and Tab work the same either way.
+    /// </summary>
+    [Parameter]
+    public bool FocusFirstField { get; set; } = true;
 
     /// <summary>
     /// Invokes <see cref="OnClose"/> as the dialog starts to close, before its close animation, rather than after it.
