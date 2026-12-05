@@ -6,9 +6,9 @@
     <button type="button"
             class='devity-select-toggle'
             role="combobox"
-            aria-labelledby="select button"
-            aria-haspopup="listbox_@_identifier"
-            aria-expanded=@_expand
+            aria-label="@AriaLabel"
+            aria-haspopup="listbox"
+            aria-expanded="@(_expand ? "true" : "false")"
             aria-controls="devity-select-options_@_identifier"
             @onclick="async () => await SetState(!_expand)"
             @onclick:preventDefault=true>
@@ -27,10 +27,10 @@
         }
         <svg class="devity-select-arrow" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='#8a8a8a' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6' /></svg>
     </button>
-    <ul class="devity-select-options" role="listbox_@_identifier" id="devity-select-options_@_identifier">
+    <ul class="devity-select-options" role="listbox" id="devity-select-options_@_identifier">
         @foreach(var item in Items)
         {
-            <li class="devity-select-option" role="option" @onclick="() => SelectOption(item)" @onkeyup="() => SelectOption(item)">
+            <li class="devity-select-option" role="option" aria-selected="@(item.Key == _showcasedText ? "true" : null)" @onclick="() => SelectOption(item)" @onkeyup="() => SelectOption(item)">
                 <input type="radio" name="@_identifier" id="input_@(_identifier)_@item.Key" />
                 @if (!string.IsNullOrWhiteSpace(item.Key))
                 {
@@ -63,6 +63,10 @@
     [Parameter]
     public string Style { get; set; } = string.Empty;
 
+    // The combobox role takes no name from its content, so the shown value can't name it.
+    [Parameter]
+    public string? AriaLabel { get; set; }
+
     [Parameter]
     public EventCallback OnOpen { get; set; }
 
@@ -78,23 +82,22 @@
     private CancellationTokenSource? _cts;
     private Task? _delayTask;
 
-    protected override void OnInitialized()
+    protected override void OnParametersSet()
     {
-        ConvertMethod = item => item is TValue value ? value : default;
+        // Keep the picked option when another option has the same value, otherwise follow Value and Items.
+        if (_showcasedText is not null && Items.TryGetValue(_showcasedText, out var shown)
+            && EqualityComparer<TValue?>.Default.Equals(Convert(shown), Value))
+            return;
 
-        if(Value is not null)
-        {
-            _showcasedText = Items.FirstOrDefault(x => Value.Equals(x.Value)).Key;
-        }
+        _showcasedText = Value is null ? null : Items.FirstOrDefault(x => Value.Equals(Convert(x.Value))).Key;
     }
+
+    private TValue? Convert(TValue? item) => ConvertMethod is null ? item : ConvertMethod(item);
 
     private async Task SelectOption(KeyValuePair<string, TValue?> item)
     {
-        if (ConvertMethod is null)
-            throw new Exception("ConvertMethod was null.");
-
         _showcasedText = item.Key;
-        var value = ConvertMethod(item.Value);
+        var value = Convert(item.Value);
         var notifyTask = Task.CompletedTask;
 
         // Report the value before the close animation, so a form submitted during it gets the new value.

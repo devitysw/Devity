@@ -99,6 +99,7 @@ Supported parameters:
 - `Value`, `ValueChanged`, `ValueExpression`: standard bindable value parameters
 - `DefaultShowcasedText`: placeholder text when nothing is selected
 - `Style`: inline style applied to the root element
+- `AriaLabel`: accessible name for screen readers, such as the field's label text. The selected value shown on the button doesn't name it
 - `OnOpen`: callback invoked when the dropdown opens
 - `OnClosed`: callback invoked after the close animation finishes
 - `ConvertMethod`: optional conversion function before assigning `Value`

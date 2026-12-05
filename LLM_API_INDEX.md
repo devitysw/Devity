@@ -20,8 +20,8 @@ Update this file whenever a public member is added, renamed, or removed in any p
   `InputText`/`InputTextArea`/`ElementReference`), overridable `OnOpen()`.
 - **`DevitySelect<TValue>`** (`Devity.Blazor/DevitySelect.razor`) — generic searchable select bound
   like a normal Blazor input. Parameters: `Items` (`Dictionary<string, TValue?>`), `Value`,
-  `ValueChanged`, `ValueExpression`, `ConvertMethod`, `DefaultShowcasedText`, `Style`, `OnOpen`,
-  `OnClosed`.
+  `ValueChanged`, `ValueExpression`, `ConvertMethod`, `DefaultShowcasedText`, `Style`, `AriaLabel`
+  (the combobox's accessible name), `OnOpen`, `OnClosed`.
 - **`FocusTrap`** (`Devity.Blazor/FocusTrap.razor`) — traps keyboard focus within `ChildContent`.
   Parameters: `ChildContent`, `Active`, `FocusOnActivate`, `Class`, `TabIndex`.
   `@implements IAsyncDisposable`.
