@@ -60,12 +60,23 @@
             return;
 
         if (Active)
-            await Activate();
+            await Activate(FocusOnActivate);
         else
             await Deactivate();
     }
 
-    private async Task Activate()
+    /// <summary>
+    /// Focuses again as on activation: the first field, else <see cref="FocusTarget"/> (only that with
+    /// <see cref="FocusFirstField"/> false), even with <see cref="FocusOnActivate"/> off. For content shown again while
+    /// the trap stayed active, e.g. a popup hidden and reopened by script. Does nothing while inactive.
+    /// </summary>
+    public async Task FocusAsync()
+    {
+        if (_active)
+            await Activate(focus: true);
+    }
+
+    private async Task Activate(bool focus)
     {
         _focusTrapModule ??= await JSRuntime.InvokeAsync<IJSObjectReference?>("import", "./_content/Devity.Blazor/devity-focus-trap.js");
 
@@ -76,9 +87,9 @@
         var focusTarget = FocusTarget?.Id is null ? null : FocusTarget;
 
         if (FocusFirstField)
-            await _focusTrapModule.InvokeVoidAsync("activateFocusTrap", _container, FocusOnActivate, focusTarget);
+            await _focusTrapModule.InvokeVoidAsync("activateFocusTrap", _container, focus, focusTarget);
         else
-            await _focusTrapModule.InvokeVoidAsync("activateFocusTrap", _container, FocusOnActivate, focusTarget, false);
+            await _focusTrapModule.InvokeVoidAsync("activateFocusTrap", _container, focus, focusTarget, false);
 
         _active = true;
     }

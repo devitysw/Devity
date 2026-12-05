@@ -212,6 +212,10 @@ For inherited dialog components, use `DialogBase`:
 }
 ```
 
+`Open()` returns at once. If opening throws (in `OnOpen`, say), the exception still reaches the nearest `ErrorBoundary`,
+or else the app's unhandled error handling, like one from a lifecycle method. Use `await OpenAsync()` to handle it
+yourself.
+
 `ExamplePage.razor`
 
 ```razor

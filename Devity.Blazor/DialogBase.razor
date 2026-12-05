@@ -1,15 +1,36 @@
 @namespace Devity.Blazor
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
 
 @code {
     protected object? FocusElement { get; set; }
 
     protected DevityDialog? Dialog { get; set; }
 
+    /// <summary>
+    /// Opens the dialog without waiting for it. An exception from opening (from <see cref="OnOpen"/>, say) is not lost:
+    /// it goes to the nearest ErrorBoundary, or else to the app's unhandled error handling, as if a lifecycle method
+    /// had thrown. A page that is gone (JSDisconnectedException) is not an error.
+    /// </summary>
     public virtual void Open()
     {
-        _ = OpenAsync();
+        _ = OpenReportingErrors();
+    }
+
+    private async Task OpenReportingErrors()
+    {
+        try
+        {
+            await OpenAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
     }
 
     public virtual async Task OpenAsync()

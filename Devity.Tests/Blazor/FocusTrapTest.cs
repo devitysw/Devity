@@ -150,6 +150,41 @@ public class FocusTrapTest
     }
 
     [Test]
+    public async Task FocusAsyncFocusesAgainWhileActiveEvenWithFocusOnActivateOff()
+    {
+        using var ctx = new Bunit.TestContext();
+        var module = SetupModule(ctx);
+        var cut = ctx.RenderComponent<FocusTrap>(parameters => parameters
+            .Add(p => p.FocusOnActivate, false)
+            .Add(p => p.FocusFirstField, false)
+            .AddChildContent("<input>"));
+
+        await cut.InvokeAsync(cut.Instance.FocusAsync);
+
+        var activations = module.Invocations["activateFocusTrap"];
+        Assert.That(activations, Has.Count.EqualTo(2));
+        Assert.That(activations[0].Arguments[1], Is.False);
+        Assert.That(activations[1].Arguments, Has.Count.EqualTo(4));
+        activations[1].Arguments[0].ShouldBeElementReferenceTo(cut.Find("div"));
+        Assert.That(activations[1].Arguments[1], Is.True);
+        Assert.That(activations[1].Arguments[3], Is.False);
+        Assert.That(ctx.JSInterop.Invocations.Count(i => i.Identifier == "import"), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task FocusAsyncDoesNothingWhileInactive()
+    {
+        using var ctx = new Bunit.TestContext();
+        var module = SetupModule(ctx);
+        var cut = ctx.RenderComponent<FocusTrap>(parameters => parameters.AddChildContent("<input>"));
+        cut.SetParametersAndRender(parameters => parameters.Add(p => p.Active, false));
+
+        await cut.InvokeAsync(cut.Instance.FocusAsync);
+
+        Assert.That(module.Invocations["activateFocusTrap"], Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public void DisposingAfterTheCircuitIsGoneDoesNotThrow()
     {
         using var ctx = new Bunit.TestContext();

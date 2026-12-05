@@ -32,7 +32,8 @@ Update this file whenever a public member is added, renamed, or removed in any p
 - **`DialogBase`** (`Devity.Blazor/DialogBase.razor`) — base class to inherit for a component that
   wraps/drives a `DevityDialog`. Members: `Open()`, `OpenAsync()` (calls `OnOpen()`, renders the component so the
   dialog opens with what `OnOpen` set, shows it, then focuses `FocusElement`:
-  `InputText`/`InputTextArea`/`ElementReference`), overridable `OnOpen()`.
+  `InputText`/`InputTextArea`/`ElementReference`), overridable `OnOpen()`. `Open()` doesn't wait, but an exception
+  from opening goes to the nearest ErrorBoundary or the app's unhandled error handling (not a JSDisconnectedException).
 - **`DevitySelect<TValue>`** (`Devity.Blazor/DevitySelect.razor`) — generic searchable select bound
   like a normal Blazor input. Parameters: `Items` (`Dictionary<string, TValue?>`), `Value`,
   `ValueChanged`, `ValueExpression`, `ConvertMethod`, `DefaultShowcasedText`, `Style`, `AriaLabel`
@@ -40,7 +41,8 @@ Update this file whenever a public member is added, renamed, or removed in any p
 - **`FocusTrap`** (`Devity.Blazor/FocusTrap.razor`) — traps keyboard focus within `ChildContent`.
   Parameters: `ChildContent`, `Active`, `FocusOnActivate` (first field, else `FocusTarget`; never a button),
   `FocusFirstField` (default `true`; `false` focuses `FocusTarget` even with a field), `FocusTarget` (`ElementReference?`, defaults to the container), `Class`, `TabIndex`; other attributes go on
-  the container. Keydown doesn't propagate out of it. `@implements IAsyncDisposable`.
+  the container. Keydown doesn't propagate out of it. Method `FocusAsync()` focuses again as on activation while
+  active (content shown again by script). `@implements IAsyncDisposable`.
 - **`Name<TValue>`** (`Devity.Blazor/Name.razor`) — renders a display name for a bound field via
   `For` (`Expression<Func<TValue>>`), e.g. for labels driven by data annotations.
 - **`Toasts`** (`Devity.Blazor/Toasts.razor`) — toast notification host component. Nested
