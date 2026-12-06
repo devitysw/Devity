@@ -1,27 +1,35 @@
 name: Publish all NuGet packages
 
+# Run by hand (Actions > Publish all NuGet packages > Run workflow, on main). It works out the version from the
+# commits since the last release, so there is nothing to type in.
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 # Publishing uses NuGet trusted publishing: each job gets a GitHub OIDC token and swaps it for a one-hour API key,
 # so no long-lived key is stored. The reusable workflow can only request the token if the caller allows it here.
+# `contents: write` is for the final job, which tags the release.
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
+# One release at a time, so a second push waits for the first run's tag instead of computing the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  # All four packages share one SemVer version, bumped from the conventional commits since the last vX.Y.Z tag
+  # (README.md, "Versioning"). Commits that touch none of the packages, or only docs/ci/chore/test, release nothing.
   compute-version:
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - id: version
-        run: echo "version=$(date -u +'%Y.%-m.%-d.%H%M')" >> "$GITHUB_OUTPUT"
+    if: github.ref == 'refs/heads/main'  # release only what is on main
+    uses: dkorecko/reusable-workflows/.github/workflows/semver-version.yml@main
+    with:
+      initial_version: '2027.0.0'
+      paths: 'Devity.Extensions Devity.Blazor Devity.Mailing Devity.Payout Directory.Build.props'
 
   publish-extensions:
     needs: compute-version
+    if: needs.compute-version.outputs.release == 'true'
     uses: devitysw/Devity/.github/workflows/publish-package.yml@main
     with:
       PROJECT_NAME: 'Extensions'
@@ -49,9 +57,19 @@ jobs:
 
   publish-payout:
     needs: compute-version
+    if: needs.compute-version.outputs.release == 'true'
     uses: devitysw/Devity/.github/workflows/publish-package.yml@main
     with:
       PROJECT_NAME: 'Payout'
       VERSION: ${{ needs.compute-version.outputs.version }}
     secrets:
       NUGET_USER: ${{ secrets.NUGET_USER }}
+
+  # Only once every package is on nuget.org: the tag is where the next run counts commits from.
+  tag-release:
+    needs: [compute-version, publish-extensions, publish-blazor, publish-mailing, publish-payout]
+    uses: dkorecko/reusable-workflows/.github/workflows/semver-release.yml@main
+    with:
+      version: ${{ needs.compute-version.outputs.version }}
+      previous_tag: ${{ needs.compute-version.outputs.previous_tag }}
+      paths: 'Devity.Extensions Devity.Blazor Devity.Mailing Devity.Payout Directory.Build.props'

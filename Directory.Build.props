@@ -2,19 +2,20 @@
 
   <PropertyGroup>
     <!--
-      Single source of truth for every packable Devity.* project's version. CI computes one
-      timestamp per publish run and passes it to every project via -p:PackageVersion=..., so
-      packages that reference each other via ProjectReference (e.g. Devity.Mailing ->
-      Devity.Extensions) always bake in a dependency version that's actually being published in
-      that same run. Without this, each project independently evaluating DateTime.Now produced
-      slightly different timestamps across separate CI jobs, so a downstream package could require
-      a version of its dependency that was never published.
+      Single source of truth for every packable Devity.* project's version. All four packages share
+      one SemVer version (MAJOR.MINOR.PATCH, starting at 2027.0.0 so it sorts above the old
+      yyyy.M.d.HHmm date versions on nuget.org). CI works it out from the conventional commit
+      messages since the last vX.Y.Z tag and passes it to every project via -p:PackageVersion=...,
+      so packages that reference each other via ProjectReference (e.g. Devity.Mailing ->
+      Devity.Extensions) always bake in a dependency version that's being published in that same
+      run. See README.md, "Versioning".
 
-      Local `dotnet build`/`dotnet pack` without the override still falls back to the current
-      timestamp, same as before.
+      Local `dotnet build`/`dotnet pack` without the override gets 0.0.0-local, which can never
+      be mistaken for (or sort above) a published version.
     -->
-    <PackageVersion Condition="'$(PackageVersion)' == ''">$([System.DateTime]::Now.ToString("yyyy.MM.dd.HHmm"))</PackageVersion>
-    <AssemblyVersion>$(PackageVersion)</AssemblyVersion>
+    <PackageVersion Condition="'$(PackageVersion)' == ''">0.0.0-local</PackageVersion>
+    <!-- Assembly versions can't carry a prerelease suffix, so drop it. -->
+    <AssemblyVersion>$([System.Text.RegularExpressions.Regex]::Replace('$(PackageVersion)', '-.*$', ''))</AssemblyVersion>
   </PropertyGroup>
 
 </Project>

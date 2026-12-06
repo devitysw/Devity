@@ -24,9 +24,9 @@ on:
           - Mailing
           - Payout
       VERSION:
-        required: false
+        required: true
         type: string
-        description: 'Optional - pins the package version (e.g. to match a sibling package already published in this release, such as Devity.Extensions when publishing Devity.Mailing/Blazor standalone). Leave blank to auto-generate from the current date/time.'
+        description: 'The version to publish, MAJOR.MINOR.PATCH. Normally main.yml works it out; give one here only to re-publish a release (e.g. a package whose job failed) with the same version as its siblings.'
 
 jobs:
   publish:

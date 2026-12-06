@@ -1,0 +1,37 @@
+name: CI
+
+# Builds and tests every pull request, so Renovate can automerge minor and patch updates once this passes
+# (and so a broken change is caught before main.yml publishes it).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          # 10 builds everything (Devity.BlazorTest targets net10.0); 9 is the runtime the tests run on.
+          dotnet-version: |
+            9.0.x
+            10.0.x
+
+      - name: Restore
+        run: dotnet restore Devity.sln
+
+      - name: Build
+        run: dotnet build Devity.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Devity.sln --configuration Release --no-build
