@@ -1,0 +1,19 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>dkorecko/reusable-workflows//renovate/default",
+    "github>dkorecko/reusable-workflows//renovate/automerge"
+  ],
+  "packageRules": [
+    {
+      "description": "A dependency update of a published package is a fix(deps) commit, so the next release counts it as a patch (a chore commit would count as nothing)",
+      "matchFileNames": [
+        "Devity.Extensions/**",
+        "Devity.Blazor/**",
+        "Devity.Mailing/**",
+        "Devity.Payout/**"
+      ],
+      "semanticCommitType": "fix"
+    }
+  ]
+}
