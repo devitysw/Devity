@@ -148,3 +148,17 @@ DTOs live under `Devity.Payout/DTOs/` (`PayoutCheckoutDTO`, `PayoutCustomerDTO`,
 `PayoutProductDTO`, `PayoutRefundDTO`, `PayoutWebhookDTO`, etc.) and exceptions under
 `Devity.Payout/Exceptions/` (`PayoutBalanceUnavailableException`) — check those directly for
 field-level shape when actually integrating.
+
+## Devity.Hosting — blue/green deploys (ASP.NET Core, EF Core)
+
+- **`LiveInstance`** (`Devity.Hosting/LiveInstance.cs`) — singleton. Reads `FLEET_INSTANCE_SOCKET` /
+  `FLEET_LIVE_SOCKET` (Fleet's blue/green deploys); without them always live and no locking.
+  Members: `IsLive`, `IsManaged`, `WaitUntilLiveAsync(CancellationToken)`,
+  `EnterJobAsync(string job, CancellationToken)` → `IAsyncDisposable` lease (waits until live and no other copy
+  runs that job; file lock next to the copy's socket; use around each run of a job that must not run twice),
+  static `PointsAt(link, linkTarget, instanceSocket)`. Ctor `(instanceSocket, liveSocket, lockDirectory?, pollInterval?)`.
+- **`HostingExtensions`** (`Devity.Hosting/HostingExtensions.cs`) — `services.AddDevityHosting<TContext>()`
+  (LiveInstance + database health check, returns `IHealthChecksBuilder`),
+  `healthChecks.AddDevityDatabaseCheck<TContext>()`, `app.MapDevityHealthChecks()` (`/healthz`, anonymous, no rate
+  limiting), const `HealthPath`.
+- **`DatabaseHealthCheck<TContext>`** — `CanConnectAsync` via `IDbContextFactory<TContext>` or the scoped context.

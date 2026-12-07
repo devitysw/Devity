@@ -8,6 +8,7 @@ Projects in this repo:
 - `Devity.Blazor`: reusable Blazor UI components.
 - `Devity.Mailing`: a thin MailKit-based abstraction for template-driven email sending.
 - `Devity.Payout`: a wrapper around the Payout API.
+- `Devity.Hosting`: for ASP.NET Core apps deployed blue/green: whether this copy is live, background jobs that never run in two copies at once, `/healthz` with a database check.
 - `Devity.BlazorTest`: sample app for trying the Blazor components locally.
 - `Devity.Tests`: NUnit and bUnit test suite.
 
@@ -20,6 +21,7 @@ Install-Package Devity.Extensions
 Install-Package Devity.Blazor
 Install-Package Devity.Mailing
 Install-Package Devity.Payout
+Install-Package Devity.Hosting
 ```
 
 Package-specific documentation:
@@ -28,6 +30,7 @@ Package-specific documentation:
 - [`Devity.Blazor/README.md`](./Devity.Blazor/README.md)
 - [`Devity.Mailing/README.md`](./Devity.Mailing/README.md)
 - [`Devity.Payout/README.md`](./Devity.Payout/README.md)
+- [`Devity.Hosting/README.md`](./Devity.Hosting/README.md)
 
 ## Requirements
 
@@ -35,6 +38,7 @@ Package-specific documentation:
 - `Devity.Blazor`: `net9.0`
 - `Devity.Mailing`: `net9.0`
 - `Devity.Payout`: `net7.0`
+- `Devity.Hosting`: `net9.0` (ASP.NET Core, EF Core)
 
 ## Local Development
 
@@ -66,7 +70,7 @@ npm run build:css --prefix Devity.Blazor
 
 ## Versioning
 
-The four packages follow [Semantic Versioning](https://semver.org) and share one version: every release
+The five packages follow [Semantic Versioning](https://semver.org) and share one version: every release
 publishes all of them as, say, `2027.3.1`, so `Devity.Mailing 2027.3.1` always depends on
 `Devity.Extensions 2027.3.1`.
 

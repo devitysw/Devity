@@ -23,6 +23,7 @@ on:
           - Extensions
           - Mailing
           - Payout
+          - Hosting
       VERSION:
         required: true
         type: string
