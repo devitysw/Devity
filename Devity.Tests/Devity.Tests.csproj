@@ -30,6 +30,7 @@
     <ProjectReference Include="..\Devity.Blazor\Devity.Blazor.csproj" />
     <ProjectReference Include="..\Devity.Extensions\Devity.Extensions.csproj" />
     <ProjectReference Include="..\Devity.Hosting\Devity.Hosting.csproj" />
+    <ProjectReference Include="..\Devity.Hosting.SignalR\Devity.Hosting.SignalR.csproj" />
   </ItemGroup>
 
 </Project>

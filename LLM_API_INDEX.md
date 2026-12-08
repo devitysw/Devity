@@ -158,7 +158,19 @@ field-level shape when actually integrating.
   runs that job; file lock next to the copy's socket; use around each run of a job that must not run twice),
   static `PointsAt(link, linkTarget, instanceSocket)`. Ctor `(instanceSocket, liveSocket, lockDirectory?, pollInterval?)`.
 - **`HostingExtensions`** (`Devity.Hosting/HostingExtensions.cs`) — `services.AddDevityHosting<TContext>()`
-  (LiveInstance + database health check, returns `IHealthChecksBuilder`),
+  (LiveInstance + OwnServer + database health check, returns `IHealthChecksBuilder`),
   `healthChecks.AddDevityDatabaseCheck<TContext>()`, `app.MapDevityHealthChecks()` (`/healthz`, anonymous, no rate
   limiting), const `HealthPath`.
 - **`DatabaseHealthCheck<TContext>`** — `CanConnectAsync` via `IDbContextFactory<TContext>` or the scoped context.
+- **`OwnServer`** (`Devity.Hosting/OwnServer.cs`) — singleton over `IServer`, for calls to the app's own server whether
+  Kestrel listens on a port or a Unix socket (`http://unix:/run/fleet-apps/<app>/<colour>.sock` under blue/green).
+  Members: `Address` (`OwnServerAddress`; socket first, then plain HTTP, then HTTPS; wildcard hosts as loopback; throws
+  before the server has an address), `BaseUri`, `Uri(path)`, `CreateHandler()`, `CreateClient()`,
+  `ConnectWebSocketAsync(Uri, CancellationToken)`. `OwnServerAddress(BaseUri, SocketPath)` with static
+  `Parse(address)` and `Choose(addresses)`.
+
+## Devity.Hosting.SignalR — the app's own hub (SignalR client)
+
+- **`OwnServerHubConnectionExtensions`** (`Devity.Hosting.SignalR/OwnServerHubConnectionExtensions.cs`) —
+  `hubConnectionBuilder.WithOwnServerUrl(OwnServer, hubPath)`: URL, HTTP handler and WebSocket factory for the
+  app's own server, so every transport (WebSockets too) works over a Unix socket. Build after the app has started.

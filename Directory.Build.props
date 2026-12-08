@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!--
-      Single source of truth for every packable Devity.* project's version. All five packages share
+      Single source of truth for every packable Devity.* project's version. All six packages share
       one SemVer version (MAJOR.MINOR.PATCH, starting at 2027.0.0 so it sorts above the old
       yyyy.M.d.HHmm date versions on nuget.org). CI works it out from the conventional commit
       messages since the last vX.Y.Z tag and passes it to every project via -p:PackageVersion=...,

@@ -77,3 +77,18 @@ sent) is what would cause the duplicate. Give every job its own name, the same i
 `503 Unhealthy`, anonymous and without rate limiting. It checks the database only, never e-mail or other
 outside services, so an outage of those does not block a deploy. Keep it off the internet: Fleet's nginx
 answers it on localhost only.
+
+## Calling the app's own server
+
+Under a blue/green deploy Kestrel listens on a Unix socket, not a port, so a URL built from a port or from
+the public host name does not reach this copy. `OwnServer` (registered by `AddDevityHosting`) connects to
+whatever Kestrel listens on:
+
+```csharp
+using var client = ownServer.CreateClient();   // BaseAddress is this server
+var status = await client.GetStringAsync("api/status");
+```
+
+`CreateHandler()` gives the handler alone, and `ConnectWebSocketAsync()` a WebSocket through it. For a
+SignalR client connecting to the app's own hub, use `WithOwnServerUrl` from
+[Devity.Hosting.SignalR](../Devity.Hosting.SignalR/README.md).

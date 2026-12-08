@@ -14,7 +14,7 @@ public static class HostingExtensions
     private static readonly TimeSpan DatabaseTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// Registers <see cref="LiveInstance"/> and a health check that the database of
+    /// Registers <see cref="LiveInstance"/>, <see cref="OwnServer"/> and a health check that the database of
     /// <typeparamref name="TContext"/> answers (within 5 seconds). Map the endpoint with
     /// <see cref="MapDevityHealthChecks"/>.
     /// </summary>
@@ -22,6 +22,7 @@ public static class HostingExtensions
         where TContext : DbContext
     {
         services.AddSingleton<LiveInstance>();
+        services.AddSingleton<OwnServer>();
         return services.AddHealthChecks().AddDevityDatabaseCheck<TContext>();
     }
 

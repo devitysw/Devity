@@ -8,7 +8,8 @@ Projects in this repo:
 - `Devity.Blazor`: reusable Blazor UI components.
 - `Devity.Mailing`: a thin MailKit-based abstraction for template-driven email sending.
 - `Devity.Payout`: a wrapper around the Payout API.
-- `Devity.Hosting`: for ASP.NET Core apps deployed blue/green: whether this copy is live, background jobs that never run in two copies at once, `/healthz` with a database check.
+- `Devity.Hosting`: for ASP.NET Core apps deployed blue/green: whether this copy is live, background jobs that never run in two copies at once, `/healthz` with a database check, and `OwnServer` for calls to the app's own server (port or Unix socket).
+- `Devity.Hosting.SignalR`: connect a SignalR client to the app's own hub, also when Kestrel listens on a Unix socket.
 - `Devity.BlazorTest`: sample app for trying the Blazor components locally.
 - `Devity.Tests`: NUnit and bUnit test suite.
 
@@ -22,6 +23,7 @@ Install-Package Devity.Blazor
 Install-Package Devity.Mailing
 Install-Package Devity.Payout
 Install-Package Devity.Hosting
+Install-Package Devity.Hosting.SignalR
 ```
 
 Package-specific documentation:
@@ -31,6 +33,7 @@ Package-specific documentation:
 - [`Devity.Mailing/README.md`](./Devity.Mailing/README.md)
 - [`Devity.Payout/README.md`](./Devity.Payout/README.md)
 - [`Devity.Hosting/README.md`](./Devity.Hosting/README.md)
+- [`Devity.Hosting.SignalR/README.md`](./Devity.Hosting.SignalR/README.md)
 
 ## Requirements
 
@@ -39,6 +42,7 @@ Package-specific documentation:
 - `Devity.Mailing`: `net9.0`
 - `Devity.Payout`: `net7.0`
 - `Devity.Hosting`: `net9.0` (ASP.NET Core, EF Core)
+- `Devity.Hosting.SignalR`: `net9.0` (Devity.Hosting, SignalR client)
 
 ## Local Development
 
@@ -70,7 +74,7 @@ npm run build:css --prefix Devity.Blazor
 
 ## Versioning
 
-The five packages follow [Semantic Versioning](https://semver.org) and share one version: every release
+The six packages follow [Semantic Versioning](https://semver.org) and share one version: every release
 publishes all of them as, say, `2027.3.1`, so `Devity.Mailing 2027.3.1` always depends on
 `Devity.Extensions 2027.3.1`.
 

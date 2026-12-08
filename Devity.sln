@@ -24,6 +24,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Devity.BlazorTest", "Devity
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Devity.Hosting", "Devity.Hosting\Devity.Hosting.csproj", "{06766516-94F8-41C0-9ECC-DB588CB45A59}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Devity.Hosting.SignalR", "Devity.Hosting.SignalR\Devity.Hosting.SignalR.csproj", "{6D487287-2071-4166-B8D4-C7C724B14B70}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -118,6 +120,18 @@ Global
 		{06766516-94F8-41C0-9ECC-DB588CB45A59}.Release|x64.Build.0 = Release|Any CPU
 		{06766516-94F8-41C0-9ECC-DB588CB45A59}.Release|x86.ActiveCfg = Release|Any CPU
 		{06766516-94F8-41C0-9ECC-DB588CB45A59}.Release|x86.Build.0 = Release|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Debug|x64.Build.0 = Debug|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Debug|x86.Build.0 = Debug|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Release|x64.ActiveCfg = Release|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Release|x64.Build.0 = Release|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Release|x86.ActiveCfg = Release|Any CPU
+		{6D487287-2071-4166-B8D4-C7C724B14B70}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
