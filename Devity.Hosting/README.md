@@ -89,6 +89,9 @@ using var client = ownServer.CreateClient();   // BaseAddress is this server
 var status = await client.GetStringAsync("api/status");
 ```
 
-`CreateHandler()` gives the handler alone, and `ConnectWebSocketAsync()` a WebSocket through it. For a
+`CreateHandler()` gives the handler alone, and `ConnectWebSocketAsync()` a WebSocket through it.
+Once the app is stopping, all of them refuse to connect: a client with automatic reconnect (a SignalR
+hub connection) would otherwise reconnect to the stopping copy as soon as shutdown closes its
+connection, and Kestrel would wait for it until its 30 s shutdown timeout runs out. For a
 SignalR client connecting to the app's own hub, use `WithOwnServerUrl` from
 [Devity.Hosting.SignalR](../Devity.Hosting.SignalR/README.md).

@@ -2,6 +2,7 @@ using System.Net.Sockets;
 using System.Net.WebSockets;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.Hosting;
 
 namespace Devity.Hosting;
 
@@ -12,9 +13,15 @@ namespace Devity.Hosting;
 /// from a port or from the public host name does not reach this copy. This connects to
 /// whatever Kestrel listens on, socket or port, and stays in this process.
 /// Registered by <see cref="HostingExtensions.AddDevityHosting{TContext}"/>.
+/// <para>
+/// Once the app is stopping it connects no more: on shutdown SignalR closes every hub connection, and a
+/// client with automatic reconnect would at once open a new one to this same, stopping server, which
+/// Kestrel then waits for until its shutdown timeout (30 s) runs out. Such calls fail instead.
+/// </para>
 /// </summary>
-public sealed class OwnServer(IServer server)
+public sealed class OwnServer(IServer server, IHostApplicationLifetime? lifetime = null)
 {
+    private readonly CancellationToken _stopping = lifetime?.ApplicationStopping ?? CancellationToken.None;
     private OwnServerAddress? _address;
 
     /// <summary>
@@ -34,8 +41,11 @@ public sealed class OwnServer(IServer server)
     /// <summary>A URL on this server, e.g. <c>Uri("/displayhub")</c>.</summary>
     public Uri Uri(string path) => new(BaseUri, path.TrimStart('/'));
 
-    /// <summary>An HTTP handler that connects to this server, over its socket when it has one.</summary>
-    public HttpMessageHandler CreateHandler()
+    /// <summary>An HTTP handler that connects to this server, over its socket when it has one.
+    /// Its requests fail with <see cref="HttpRequestException"/> once the app is stopping.</summary>
+    public HttpMessageHandler CreateHandler() => new RefuseWhileStoppingHandler(CreateSocketsHandler(), _stopping);
+
+    private SocketsHttpHandler CreateSocketsHandler()
     {
         var socketPath = Address.SocketPath;
         if (socketPath is null)
@@ -66,9 +76,13 @@ public sealed class OwnServer(IServer server)
     /// <summary>
     /// A WebSocket to <paramref name="uri"/> on this server, through <see cref="CreateHandler"/>.
     /// For clients whose WebSockets do not use an HTTP handler of their own (SignalR's).
+    /// Fails with <see cref="WebSocketException"/> once the app is stopping.
     /// </summary>
     public async ValueTask<WebSocket> ConnectWebSocketAsync(Uri uri, CancellationToken cancellationToken)
     {
+        if (_stopping.IsCancellationRequested)
+            throw new WebSocketException(StoppingMessage);
+
         var webSocket = new ClientWebSocket();
         try
         {
@@ -79,6 +93,20 @@ public sealed class OwnServer(IServer server)
         {
             webSocket.Dispose();
             throw;
+        }
+    }
+
+    private const string StoppingMessage = "The app is stopping: it no longer connects to its own server.";
+
+    private sealed class RefuseWhileStoppingHandler(HttpMessageHandler inner, CancellationToken stopping)
+        : DelegatingHandler(inner)
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (stopping.IsCancellationRequested)
+                throw new HttpRequestException(StoppingMessage);
+
+            return base.SendAsync(request, cancellationToken);
         }
     }
 }

@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Devity.Tests.Hosting;
@@ -95,6 +96,42 @@ public class OwnServerTest
         await using var app = await StartAsync(null);
 
         Assert.That(await HubTransportAsync(app), Is.EqualTo("WebSockets"));
+    }
+
+    // SignalR closes hub connections on shutdown; one with automatic reconnect must not open a new one
+    // to the stopping server, or Kestrel waits for it until its shutdown timeout (30 s) runs out.
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task HubConnection_WithAutomaticReconnect_DoesNotHoldUpShutdown(bool overUnixSocket)
+    {
+        var app = await StartAsync(overUnixSocket ? UnixSocket() : null);
+        await using var connection = new HubConnectionBuilder()
+            .WithAutomaticReconnect()
+            .WithOwnServerUrl(app.Services.GetRequiredService<OwnServer>(), "/testhub")
+            .Build();
+        await connection.StartAsync();
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        await app.StopAsync();
+        stopwatch.Stop();
+        await app.DisposeAsync();
+
+        Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(5)));
+    }
+
+    [Test]
+    public async Task Calls_WhileStopping_Fail()
+    {
+        await using var app = await StartAsync(UnixSocket());
+        var ownServer = app.Services.GetRequiredService<OwnServer>();
+        using var client = ownServer.CreateClient();
+
+        app.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+
+        Assert.That(() => client.GetStringAsync("ping"), Throws.InstanceOf<HttpRequestException>());
+        Assert.That(
+            async () => await ownServer.ConnectWebSocketAsync(ownServer.Uri("/testhub"), CancellationToken.None),
+            Throws.InstanceOf<System.Net.WebSockets.WebSocketException>());
     }
 
     private static string UnixSocket() =>
