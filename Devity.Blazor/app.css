@@ -205,3 +205,20 @@
         }
     }
 }
+
+/*
+  Swipe to dismiss (devity-toast-swipe.js). Toasts.razor marks the container with data-devity-swipe and each toast with
+  data-devity-toast. The script moves a toast with the `translate` property, which adds to the keyframes' `transform`
+  instead of fighting them. A swiped-away toast has already left, so it skips the leave animation.
+*/
+[data-devity-swipe] [data-devity-toast] {
+    touch-action: none;
+}
+
+[data-devity-toast][data-devity-swiping] {
+    user-select: none;
+}
+
+[data-devity-toast][data-devity-swiped] {
+    animation: none;
+}

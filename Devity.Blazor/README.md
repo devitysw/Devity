@@ -484,12 +484,33 @@ Toasts slide in from the right and slide back out when they hide, with or withou
 
 With `prefers-reduced-motion`, toasts don't slide and just fade out. To animate toasts yourself, set `AnimateTemplate="false"`: the template is then rendered without the wrapper, and `context.State` tells you when to play your own animations.
 
+#### Swipe to dismiss
+
+A toast can be swiped away with a finger, or dragged away with the mouse: it follows the pointer and goes once it has moved about a third of its width, or after a quick flick; otherwise it snaps back. Presses that start on a button, link or field are left alone, so those still work. By default toasts go left or right. `SwipeToDismiss` picks the directions, and `SwipeDirections.None` turns swiping off (the script isn't loaded then):
+
+```razor
+<Toasts SwipeToDismiss="Toasts.SwipeDirections.Horizontal | Toasts.SwipeDirections.Up" />
+```
+
+To change the directions per screen size, set `--devity-toast-swipe` on the toasts or anything around them, as words from `left right up down` (or `none`). It wins over the parameter. For toasts at the top of a phone screen and bottom right elsewhere:
+
+```css
+.my-toasts { --devity-toast-swipe: left right up; --devity-toast-hidden: translateY(calc(-100% - 5rem)); }
+
+@media (width >= 40rem) {
+    .my-toasts { --devity-toast-swipe: left right; --devity-toast-hidden: translateX(calc(100% + 2rem)); }
+}
+```
+
+Every swipeable toast's element carries `data-devity-toast` with the toast's id. With `AnimateTemplate="false"` there is no wrapper, so put `data-devity-toast="@context.Toast.Id"` on your template's outer element to make it swipeable.
+
 Parameters:
 
 - `ToastTemplate`: renders each toast in place of the built-in look
 - `ContainerClass`: classes for the element holding the toasts, replacing the default fixed bottom-right stack
 - `AnimateTemplate`: wraps template toasts in the built-in motion, defaults to `true`
 - `LeaveDurationMilliseconds`: how long the slide in and out takes; a hidden toast stays rendered this long. Defaults to `500`
+- `SwipeToDismiss`: where toasts can be swiped to dismiss them, defaults to `SwipeDirections.Horizontal`; `None` turns it off
 
 ## Local stylesheet build
 

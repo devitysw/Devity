@@ -1,11 +1,15 @@
-﻿<div class="@(ContainerClass ?? "dv:fixed dv:right-5 dv:bottom-5 dv:z-50 dv:flex dv:flex-col dv:items-end dv:gap-3 dv:transition-all")">
+﻿@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+
+<div @ref="_container" data-devity-swipe="@(SwipeToDismiss == SwipeDirections.None ? null : "")" class="@(ContainerClass ?? "dv:fixed dv:right-5 dv:bottom-5 dv:z-50 dv:flex dv:flex-col dv:items-end dv:gap-3 dv:transition-all")">
 	@foreach (var toast in _allToasts)
 	{
 		if (ToastTemplate is not null)
 		{
 			if (AnimateTemplate)
 			{
-				<div @key=toast class="devity-toast" data-state="@StateOf(toast)" style="@MotionStyle">
+				<div @key=toast class="devity-toast" data-devity-toast="@toast.Id" data-state="@StateOf(toast)" style="@MotionStyle">
 					@ToastTemplate(ContextFor(toast))
 				</div>
 			}
@@ -17,7 +21,7 @@
 			continue;
 		}
 
-		<div @key=toast data-active="@(_showing.Contains(toast).ToString())" data-state="@StateOf(toast)" style="@MotionStyle" class="@(GetOutlineColor(toast.Type)) @GetBgColor(toast.Type) devity-toast dv:flex dv:flex-row dv:items-center dv:justify-between dv:space-x-8 dv:overflow-hidden dv:rounded-md dv:px-4 dv:py-3 dv:shadow dv:outline dv:select-none">
+		<div @key=toast data-devity-toast="@toast.Id" data-active="@(_showing.Contains(toast).ToString())" data-state="@StateOf(toast)" style="@MotionStyle" class="@(GetOutlineColor(toast.Type)) @GetBgColor(toast.Type) devity-toast dv:flex dv:flex-row dv:items-center dv:justify-between dv:space-x-8 dv:overflow-hidden dv:rounded-md dv:px-4 dv:py-3 dv:shadow dv:outline dv:select-none">
 			<div class="dv:flex dv:flex-row dv:items-center dv:space-x-4">
 				<span class='@(GetTextColor(toast.Type))'>
 					<svg width="32" height="32" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -83,7 +87,83 @@
 	[Parameter]
 	public int LeaveDurationMilliseconds { get; set; } = 500;
 
+	/// <summary>
+	/// Where a toast can be swiped (or dragged with the mouse) to dismiss it. Defaults to left and right;
+	/// <see cref="SwipeDirections.None"/> turns swiping off. A toast's <c>--devity-toast-swipe</c> CSS property
+	/// (e.g. <c>left right up</c>, or <c>none</c>) overrides it, so the directions can follow a breakpoint.
+	/// </summary>
+	[Parameter]
+	public SwipeDirections SwipeToDismiss { get; set; } = SwipeDirections.Horizontal;
+
+	private ElementReference _container;
+	private IJSObjectReference? _swipeModule;
+	private DotNetObjectReference<Toasts>? _selfReference;
+	private SwipeDirections? _swipeEnabledFor;
+
 	private string MotionStyle => $"--devity-toast-duration: {LeaveDurationMilliseconds}ms";
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_swipeEnabledFor == SwipeToDismiss)
+			return;
+
+		_swipeEnabledFor = SwipeToDismiss;
+
+		try
+		{
+			if (SwipeToDismiss == SwipeDirections.None)
+			{
+				if (_swipeModule is not null)
+					await _swipeModule.InvokeVoidAsync("disableToastSwipe", _container);
+
+				return;
+			}
+
+			_swipeModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/Devity.Blazor/devity-toast-swipe.js");
+			_selfReference ??= DotNetObjectReference.Create(this);
+			await _swipeModule.InvokeVoidAsync("enableToastSwipe", _container, _selfReference, SwipeWords(SwipeToDismiss));
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone (e.g. the tab was closed), and the browser side with it.
+		}
+	}
+
+	private static string SwipeWords(SwipeDirections directions) => string.Join(' ', new[]
+	{
+		(SwipeDirections.Left, "left"),
+		(SwipeDirections.Right, "right"),
+		(SwipeDirections.Up, "up"),
+		(SwipeDirections.Down, "down"),
+	}.Where(direction => directions.HasFlag(direction.Item1)).Select(direction => direction.Item2));
+
+	/// <summary>Called by the swipe script once a toast has been swiped away. Not meant to be called otherwise.</summary>
+	[JSInvokable]
+	public void DismissSwipedToast(string id)
+	{
+		var toast = _allToasts.FirstOrDefault(toast => toast.Id.ToString() == id);
+
+		if (toast is not null && !_leaving.Contains(toast))
+			KillToast(toast);
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		try
+		{
+			if (_swipeModule is not null)
+			{
+				await _swipeModule.InvokeVoidAsync("disableToastSwipe", _container);
+				await _swipeModule.DisposeAsync();
+			}
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone (e.g. the tab was closed), and the browser side with it.
+		}
+
+		_selfReference?.Dispose();
+	}
 
 	private ToastState StateOf(Toast toast) =>
 		_leaving.Contains(toast) ? ToastState.Leaving : _showing.Contains(toast) ? ToastState.Shown : ToastState.Entering;
@@ -189,6 +269,19 @@
 	public record Toast(string Text, ToastType Type = ToastType.Info, int DurationMilliseconds = 5000)
 	{
 		public Guid Id { get; } = Guid.NewGuid();
+	}
+
+	/// <summary>Where a toast can be swiped to dismiss it; see <see cref="SwipeToDismiss"/>.</summary>
+	[Flags]
+	public enum SwipeDirections
+	{
+		None = 0,
+		Left = 1,
+		Right = 2,
+		Up = 4,
+		Down = 8,
+		Horizontal = Left | Right,
+		Vertical = Up | Down
 	}
 
 	public enum ToastState

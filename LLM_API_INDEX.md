@@ -52,7 +52,10 @@ Update this file whenever a public member is added, renamed, or removed in any p
   `record ToastContext(Toast Toast, ToastState State, Action Dismiss)` with `ToastState` `Entering`/`Shown`/`Leaving`),
   `ContainerClass` (replaces the default fixed bottom-right stack), `AnimateTemplate` (default true: wraps template
   toasts in the built-in `.devity-toast` slide; `--devity-toast-hidden` changes where they slide from),
-  `LeaveDurationMilliseconds` (slide duration, default 500).
+  `LeaveDurationMilliseconds` (slide duration, default 500), `SwipeToDismiss` (`[Flags] SwipeDirections`
+  `None`/`Left`/`Right`/`Up`/`Down`/`Horizontal`/`Vertical`, default `Horizontal`; script
+  `wwwroot/devity-toast-swipe.js`; a toast's `--devity-toast-swipe` CSS property, e.g. `left right up` or `none`,
+  overrides it; swipeable elements carry `data-devity-toast="<id>"`). `@implements IAsyncDisposable`.
 
 ## Devity.Extensions — shared C# helpers/extension methods
 
