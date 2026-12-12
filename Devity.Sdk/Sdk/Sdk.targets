@@ -5,7 +5,20 @@
     <BlazorDisableThrowNavigationException Condition="'$(BlazorDisableThrowNavigationException)' == ''">true</BlazorDisableThrowNavigationException>
     <DevityBlazor Condition="'$(DevityBlazor)' == ''">true</DevityBlazor>
     <DevityImplicitReferences Condition="'$(DevityImplicitReferences)' == ''">true</DevityImplicitReferences>
+    <DevityAppChecks Condition="'$(DevityAppChecks)' == ''">true</DevityAppChecks>
   </PropertyGroup>
+
+  <!--
+    Production checks (DEVITY001-005, errors): the defaults are called, the error and not-found pages work for
+    everyone, the reconnect dialog is there, and the layouts of interactive pages have an error boundary. Switch one
+    off with <NoWarn>DEVITY005</NoWarn>, all of them with <DevityAppChecks>false</DevityAppChecks>. See README.md.
+  -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="DevityAppChecks" />
+    <CompilerVisibleProperty Include="DevityBlazor" />
+    <Analyzer Include="$(MSBuildThisFileDirectory)..\analyzers\Devity.Analyzers.dll"
+              Condition="'$(DevityAppChecks)' == 'true' And Exists('$(MSBuildThisFileDirectory)..\analyzers\Devity.Analyzers.dll')" />
+  </ItemGroup>
 
   <!--
     Implicit references: Devity.Hosting (AddDevityDefaults; it brings Nexlo.Client) and Devity.Blazor

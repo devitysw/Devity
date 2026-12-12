@@ -79,6 +79,8 @@ public static class DevityDefaultsExtensions
             services.TryAddSingleton<LiveInstance>();
             services.TryAddSingleton<OwnServer>();
             var healthChecks = services.AddHealthChecks();
+            services.TryAddSingleton<DevitySetupCheck>();
+            healthChecks.AddCheck<DevitySetupCheck>(DevitySetupCheck.Name);
             if (contextType is not null)
             {
                 typeof(HostingExtensions)
@@ -220,6 +222,19 @@ public static class DevityDefaultsExtensions
         if (options.HealthChecks)
         {
             app.MapDevityHealthChecks();
+
+            // The endpoints exist once the app runs: say then, not only when /healthz is asked.
+            app.Lifetime.ApplicationStarted.Register(() =>
+            {
+                var problems = app.Services.GetRequiredService<DevitySetupCheck>().Problems;
+                foreach (var problem in problems)
+                {
+                    logger.Log(
+                        app.Environment.IsDevelopment() ? LogLevel.Warning : LogLevel.Critical,
+                        "Not ready for production, so /healthz reports unhealthy outside Development: {Problem}",
+                        problem);
+                }
+            });
         }
 
         return app;

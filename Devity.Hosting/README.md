@@ -41,7 +41,7 @@ to `o.DataProtectionKeysPath`).
 | Part | Default | What it does | Switch |
 |---|---|---|---|
 | Nexlo | on | `AddNexloExceptionReporting` from the `Nexlo:Client` section, else `Nexlo`; host `https://nexlo.devity.sk`, version from the entry assembly. Off, with a log line, when there is no ApiKey. | `o.Nexlo`, `o.ConfigureNexlo` |
-| Health | on | `LiveInstance`, `OwnServer`, `/healthz` with the database check. | `o.HealthChecks` |
+| Health | on | `LiveInstance`, `OwnServer`, `/healthz` with the database check, and outside Development unhealthy while the error or not-found page is missing or needs sign-in. | `o.HealthChecks` |
 | Forwarded headers | on | X-Forwarded-For/-Proto from loopback and the Unix socket; inside a container also the network's default gateway; plus `Devity:ForwardedHeaders:KnownNetworks`. Logs whom it trusts, warns once about X-Forwarded-For from anyone else. | `o.ForwardedHeaders` |
 | Data Protection | on | `SetApplicationName` + keys in the database (`IDataProtectionKeyContext`) or `o.DataProtectionKeysPath`. Outside Development, startup fails when keys would stay per process. | `o.DataProtection` |
 | Error pages | on | Outside Development `UseExceptionHandler("/Error")` + HSTS; `/not-found` re-executed for bodiless 4xx/5xx, except under `o.ApiPathPrefixes` (default `/api`). | `o.ErrorPath`, `o.NotFoundPath` |
@@ -136,6 +136,10 @@ sent) is what would cause the duplicate. Give every job its own name, the same i
 `503 Unhealthy`, anonymous and without rate limiting. It checks the database only, never e-mail or other
 outside services, so an outage of those does not block a deploy. Keep it off the internet: Fleet's nginx
 answers it on localhost only.
+
+With `AddDevityDefaults` it also checks the app's setup (`devity-setup`): the error and not-found pages must be
+endpoints a signed-out visitor can open. Outside Development a problem makes it unhealthy, so that copy never goes
+live; the problem is logged at startup. See "Production checks" in Devity.Sdk's README for the build-time half.
 
 ## Calling the app's own server
 

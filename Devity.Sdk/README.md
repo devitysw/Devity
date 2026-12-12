@@ -45,6 +45,34 @@ Each only when the project (or its `Directory.Build.props`) has not set it:
 `<DevityImplicitReferences>false</DevityImplicitReferences>` leaves out both. A project that references one of
 them itself, as a package or a project, keeps its own reference.
 
+## Production checks
+
+An app on `Devity.Sdk` does not build until it has what every Devity app needs in production. The checks read the
+compiled app, including the code generated from `.razor` files, so they run on every local and deploy build and cost
+no CI minutes:
+
+| Rule | The app must |
+|---|---|
+| DEVITY001 | call `builder.AddDevityDefaults()` and `app.UseDevityDefaults()` |
+| DEVITY002 | have a page at the error path (`/Error`, or `o.ErrorPath`) with `@attribute [AllowAnonymous]` and `@attribute [ExcludeFromInteractiveRouting]`, so signed-out visitors see it and it renders without a live connection |
+| DEVITY003 | the same for the not-found path (`/not-found`, or `o.NotFoundPath`) |
+| DEVITY004 | render `<DevityReconnectModal>` (in `App.razor`) |
+| DEVITY005 | wrap `@Body` in `<DevityErrorBoundary>` in every layout used by interactive pages: a layout used only by pages with `[ExcludeFromInteractiveRouting]` needs none |
+
+The Blazor rules (002-005) apply only with `DevityBlazor` on. Setting `o.ErrorPath` or `o.NotFoundPath` to `null`
+switches its page off and its check with it. The pages, the dialog's markup and the error template stay the app's
+own design; the checks only make sure they exist.
+
+They are errors. To switch one off, say why next to it: `<NoWarn>$(NoWarn);DEVITY005</NoWarn>` in the project, or
+`@attribute [System.Diagnostics.CodeAnalysis.SuppressMessage("Devity", "DEVITY005", Justification = "…")]` on one
+layout. `<DevityAppChecks>false</DevityAppChecks>` switches all of them off.
+
+At run time, `UseDevityDefaults` checks what the build cannot see: that both pages are endpoints a signed-out
+visitor can open (a fallback authorization policy set in code would send them to the login page). Outside
+Development a problem makes `/healthz` unhealthy, so the deploy never goes live, and is logged at startup.
+
+New rules arrive as warnings in a minor release (apps automerge those) and become errors only in the next major.
+
 ## Package versions
 
 The SDK turns on Central Package Management and supplies the versions of the shared packages

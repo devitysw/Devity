@@ -25,7 +25,7 @@ jobs:
     uses: dkorecko/reusable-workflows/.github/workflows/semver-version.yml@main
     with:
       initial_version: '2027.0.0'
-      paths: 'Devity.Extensions Devity.Blazor Devity.Mailing Devity.Payout Devity.Hosting Devity.Hosting.SignalR Devity.Sdk Devity.Sdk.Library Devity.Sdk.Version.targets Directory.Build.props'
+      paths: 'Devity.Extensions Devity.Blazor Devity.Mailing Devity.Payout Devity.Hosting Devity.Hosting.SignalR Devity.Sdk Devity.Sdk.Library Devity.Sdk.Version.targets Devity.Analyzers Directory.Build.props'
 
   publish-extensions:
     needs: compute-version
@@ -112,4 +112,4 @@ jobs:
     with:
       version: ${{ needs.compute-version.outputs.version }}
       previous_tag: ${{ needs.compute-version.outputs.previous_tag }}
-      paths: 'Devity.Extensions Devity.Blazor Devity.Mailing Devity.Payout Devity.Hosting Devity.Hosting.SignalR Devity.Sdk Devity.Sdk.Library Devity.Sdk.Version.targets Directory.Build.props'
+      paths: 'Devity.Extensions Devity.Blazor Devity.Mailing Devity.Payout Devity.Hosting Devity.Hosting.SignalR Devity.Sdk Devity.Sdk.Library Devity.Sdk.Version.targets Devity.Analyzers Directory.Build.props'

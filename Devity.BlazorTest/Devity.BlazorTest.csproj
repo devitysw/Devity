@@ -23,6 +23,8 @@
     <!-- Project references in place of the SDK's implicit package references, which they switch off. -->
     <ProjectReference Include="..\Devity.Blazor\Devity.Blazor.csproj" />
     <ProjectReference Include="..\Devity.Hosting\Devity.Hosting.csproj" />
+    <!-- The SDK's production checks, which a packaged SDK brings itself. -->
+    <ProjectReference Include="..\Devity.Analyzers\Devity.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <Import Project="..\Devity.Sdk\Sdk\Sdk.targets" />
