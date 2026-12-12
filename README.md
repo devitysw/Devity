@@ -10,7 +10,8 @@ Projects in this repo:
 - `Devity.Payout`: a wrapper around the Payout API.
 - `Devity.Hosting`: for ASP.NET Core apps deployed blue/green: whether this copy is live, background jobs that never run in two copies at once, `/healthz` with a database check, and `OwnServer` for calls to the app's own server (port or Unix socket).
 - `Devity.Hosting.SignalR`: connect a SignalR client to the app's own hub, also when Kestrel listens on a Unix socket.
-- `Devity.BlazorTest`: sample app for trying the Blazor components locally.
+- `Devity.Sdk` / `Devity.Sdk.Library`: MSBuild project SDKs for Devity apps: net10.0, nullable, one central package catalog, lock files, and the implicit Devity.Hosting / Devity.Blazor references. See `Devity.Sdk/README.md`.
+- `Devity.BlazorTest`: sample app on `Devity.Sdk` (imported from source) with `AddDevityDefaults`, the reconnect dialog and the error boundary.
 - `Devity.Tests`: NUnit and bUnit test suite.
 
 ## Packages
@@ -26,6 +27,8 @@ Install-Package Devity.Hosting
 Install-Package Devity.Hosting.SignalR
 ```
 
+`Devity.Sdk` and `Devity.Sdk.Library` are MSBuild SDKs, not packages to install: see [`Devity.Sdk/README.md`](./Devity.Sdk/README.md).
+
 Package-specific documentation:
 
 - [`Devity.Extensions/README.md`](./Devity.Extensions/README.md)
@@ -34,15 +37,17 @@ Package-specific documentation:
 - [`Devity.Payout/README.md`](./Devity.Payout/README.md)
 - [`Devity.Hosting/README.md`](./Devity.Hosting/README.md)
 - [`Devity.Hosting.SignalR/README.md`](./Devity.Hosting.SignalR/README.md)
+- [`Devity.Sdk/README.md`](./Devity.Sdk/README.md)
 
 ## Requirements
 
-- `Devity.Extensions`: `net9.0`
-- `Devity.Blazor`: `net9.0`
-- `Devity.Mailing`: `net9.0`
-- `Devity.Payout`: `net7.0`
-- `Devity.Hosting`: `net9.0` (ASP.NET Core, EF Core)
-- `Devity.Hosting.SignalR`: `net9.0` (Devity.Hosting, SignalR client)
+- `Devity.Extensions`: `net10.0`
+- `Devity.Blazor`: `net10.0`
+- `Devity.Mailing`: `net10.0`
+- `Devity.Payout`: `net10.0`
+- `Devity.Hosting`: `net10.0` (ASP.NET Core, EF Core, Nexlo.Client)
+- `Devity.Hosting.SignalR`: `net10.0` (Devity.Hosting, SignalR client)
+- `Devity.Sdk`, `Devity.Sdk.Library`: MSBuild SDKs for apps on `net10.0`
 
 ## Local Development
 
@@ -74,7 +79,7 @@ npm run build:css --prefix Devity.Blazor
 
 ## Versioning
 
-The six packages follow [Semantic Versioning](https://semver.org) and share one version: every release
+The packages follow [Semantic Versioning](https://semver.org) and share one version: every release
 publishes all of them as, say, `2027.3.1`, so `Devity.Mailing 2027.3.1` always depends on
 `Devity.Extensions 2027.3.1`.
 

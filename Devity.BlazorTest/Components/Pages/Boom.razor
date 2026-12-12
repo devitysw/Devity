@@ -1,0 +1,14 @@
+@page "/boom"
+
+<PageTitle>Error boundary</PageTitle>
+
+<h1>Error boundary</h1>
+
+<p>The button throws inside the page. DevityErrorBoundary in MainLayout shows its template instead of ending the
+circuit; navigating elsewhere or "Try again" recovers.</p>
+
+<button class="btn btn-danger" @onclick="Throw">Throw</button>
+
+@code {
+    private void Throw() => throw new InvalidOperationException("Thrown on purpose by the sample.");
+}

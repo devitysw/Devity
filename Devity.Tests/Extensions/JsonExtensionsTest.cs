@@ -7,8 +7,9 @@ public class JsonExtensionsTest
     {
         object testObject = new { Text = "bla", Number = 1 };
         Assert.That(
-            testObject.ToJson(),
-            Is.EqualTo("{" + "\r\n  \"Text\": \"bla\",\r\n  \"Number\": 1\r\n" + "}")
+            // Indented JSON uses the platform's line ending (\n on CI's Linux runner).
+            testObject.ToJson().ReplaceLineEndings("\n"),
+            Is.EqualTo("{\n  \"Text\": \"bla\",\n  \"Number\": 1\n}")
         );
     }
 

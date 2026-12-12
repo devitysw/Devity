@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    An MSBuild project SDK: the package holds only Sdk/*.props and *.targets, no assembly. Apps opt in with
+    <Project Sdk="Devity.Sdk"> and pin the version in global.json "msbuild-sdks". See README.md.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageType>MSBuildSdk</PackageType>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <!-- No lib/ folder, on purpose. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <Description>MSBuild project SDK for Devity web apps: net10.0, nullable, implicit usings, one central package catalog (ASP.NET Core, EF Core, MySQL provider, test stack), lock files, NuGet audit, and implicit Devity.Hosting / Devity.Blazor references. Use with &lt;Project Sdk="Devity.Sdk"&gt;.</Description>
+    <PackageTags>msbuild;sdk;msbuildsdk;aspnetcore;blazor;devity</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Sdk\*.props;Sdk\*.targets" Pack="true" PackagePath="Sdk\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!-- The production checks travel in this package's analyzers/ folder; Sdk.targets adds them to the app. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Devity.Analyzers\Devity.Analyzers.csproj" ReferenceOutputAssembly="false" />
+    <None Include="..\Devity.Analyzers\bin\$(Configuration)\netstandard2.0\Devity.Analyzers.dll" Pack="true" PackagePath="analyzers\" Visible="false" />
+  </ItemGroup>
+
+  <Import Project="..\Devity.Sdk.Version.targets" />
+
+</Project>

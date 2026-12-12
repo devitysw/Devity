@@ -1,18 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <Description>Hosting helpers for ASP.NET Core apps deployed blue/green: whether this copy is the live one, background jobs that never run in two copies at once, and a /healthz endpoint with a database check.</Description>
+    <Description>Hosting defaults for Devity apps (AddDevityDefaults: Nexlo, /healthz, forwarded headers, Data Protection, error pages, cookies, security headers, logging) and helpers for blue/green deploys: whether this copy is the live one, background jobs that never run in two copies at once, and a /healthz endpoint with a database check.</Description>
     <PackageTags>aspnetcore;hosting;healthchecks;deployment;blue-green;devity</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Devity.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <PackageReference Include="Nexlo.Client" Version="1.1.0" />
   </ItemGroup>
 
   <ItemGroup>

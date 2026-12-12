@@ -11,9 +11,24 @@
         "Devity.Extensions/**",
         "Devity.Blazor/**",
         "Devity.Mailing/**",
-        "Devity.Payout/**"
+        "Devity.Payout/**",
+        "Devity.Hosting/**",
+        "Devity.Hosting.SignalR/**",
+        "Devity.Sdk/**"
       ],
       "semanticCommitType": "fix"
+    },
+    {
+      "description": "Microting.EntityFrameworkCore.MySql in the SDK catalog: 11.x targets only net11.0, so stay on 10.x, and review every update by hand (security review, 2026-12-12)",
+      "matchPackageNames": ["Microting.EntityFrameworkCore.MySql"],
+      "allowedVersions": "<11.0.0",
+      "automerge": false
+    },
+    {
+      "description": "MySqlConnector in the SDK catalog: 3.x is untested with Microting.EntityFrameworkCore.MySql 10.x, so stay on 2.x, and review every update by hand",
+      "matchPackageNames": ["MySqlConnector"],
+      "allowedVersions": "<3.0.0",
+      "automerge": false
     }
   ]
 }

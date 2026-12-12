@@ -1,0 +1,52 @@
+@namespace Devity.Blazor
+@inherits LocalizedComponentBase
+
+@*
+    Devity owns the behaviour, the app keeps its look: this renders the dialog the framework needs
+    (id="components-reconnect-modal") and the script in wwwroot/Devity.Blazor.lib.module.js drives it. No CSS ships.
+*@
+<dialog id="components-reconnect-modal"
+        class="devity-reconnect @Class"
+        data-state="@DevityReconnectState.Connected"
+        data-quiet-ms="@QuietMilliseconds"
+        data-nosnippet
+        aria-live="polite">
+    @if (ChildContent is not null)
+    {
+        @ChildContent(Texts)
+    }
+    else
+    {
+        <p data-devity-reconnect-for="@DevityReconnectState.Reconnecting">@Texts.Reconnecting</p>
+        <p data-devity-reconnect-for="@DevityReconnectState.Reloading">@Texts.Reloading</p>
+        <p data-devity-reconnect-for="@DevityReconnectState.Paused">@Texts.Paused</p>
+        <p data-devity-reconnect-for="@DevityReconnectState.WaitingForServer">@Texts.WaitingForServer</p>
+    }
+</dialog>
+
+@code {
+    /// <summary>How long a dropped connection stays invisible. Most blue/green reconnects finish within it.</summary>
+    [Parameter] public int QuietMilliseconds { get; set; } = 2000;
+
+    /// <summary>The app's own markup inside the dialog. Mark state-specific parts with
+    /// <c>data-devity-reconnect-for="reconnecting"</c> (space-separated states), or style on the dialog's
+    /// <c>data-state</c>.</summary>
+    [Parameter] public RenderFragment<DevityReconnectTexts>? ChildContent { get; set; }
+
+    /// <summary>Extra classes on the dialog.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public string? ReconnectingText { get; set; }
+
+    [Parameter] public string? ReloadingText { get; set; }
+
+    [Parameter] public string? PausedText { get; set; }
+
+    [Parameter] public string? WaitingForServerText { get; set; }
+
+    private DevityReconnectTexts Texts => new(
+        ReconnectingText ?? Localize("Reconnecting to the server…"),
+        ReloadingText ?? Localize("Loading the page again…"),
+        PausedText ?? Localize("The connection is paused."),
+        WaitingForServerText ?? Localize("Waiting for the server. The page continues on its own once it is back."));
+}

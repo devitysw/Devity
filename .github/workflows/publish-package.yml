@@ -25,6 +25,8 @@ on:
           - Payout
           - Hosting
           - Hosting.SignalR
+          - Sdk
+          - Sdk.Library
       VERSION:
         required: true
         type: string
@@ -32,6 +34,8 @@ on:
 
 jobs:
   publish:
+    # Publish only what is on main: by hand, too (re-publishing a release), so no other branch reaches nuget.org.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -55,17 +59,25 @@ jobs:
       # if: steps.check-changes.outputs.changes != '' || github.event_name == 'workflow_dispatch'
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 9.0.x
+        dotnet-version: 10.0.x
 
     - name: Determine package version args
       id: pkgver
       shell: bash
+      # Through env, never ${{ }} in the script, and only a plain SemVer version: it ends up in shell commands
+      # and in the version file Devity.Sdk writes into the package.
+      env:
+        VERSION: ${{ inputs.VERSION }}
       run: |
-        if [ -n "${{ inputs.VERSION }}" ]; then
-          echo "args=-p:PackageVersion=${{ inputs.VERSION }}" >> "$GITHUB_OUTPUT"
-        else
+        if [ -z "$VERSION" ]; then
           echo "args=" >> "$GITHUB_OUTPUT"
+          exit 0
         fi
+        if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+          echo "::error::VERSION must be MAJOR.MINOR.PATCH, optionally with a -prerelease suffix."
+          exit 1
+        fi
+        echo "args=-p:PackageVersion=$VERSION" >> "$GITHUB_OUTPUT"
 
     - name: Build and test
       # if: steps.check-changes.outputs.changes != '' || github.event_name == 'workflow_dispatch'

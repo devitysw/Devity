@@ -1,0 +1,42 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)Devity.Common.targets" />
+
+  <PropertyGroup>
+    <BlazorDisableThrowNavigationException Condition="'$(BlazorDisableThrowNavigationException)' == ''">true</BlazorDisableThrowNavigationException>
+    <DevityBlazor Condition="'$(DevityBlazor)' == ''">true</DevityBlazor>
+    <DevityImplicitReferences Condition="'$(DevityImplicitReferences)' == ''">true</DevityImplicitReferences>
+    <DevityAppChecks Condition="'$(DevityAppChecks)' == ''">true</DevityAppChecks>
+  </PropertyGroup>
+
+  <!--
+    Production checks (DEVITY001-005, errors): the defaults are called, the error and not-found pages work for
+    everyone, the reconnect dialog is there, and the layouts of interactive pages have an error boundary. Switch one
+    off with <NoWarn>DEVITY005</NoWarn>, all of them with <DevityAppChecks>false</DevityAppChecks>. See README.md.
+  -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="DevityAppChecks" />
+    <CompilerVisibleProperty Include="DevityBlazor" />
+    <Analyzer Include="$(MSBuildThisFileDirectory)..\analyzers\Devity.Analyzers.dll"
+              Condition="'$(DevityAppChecks)' == 'true' And Exists('$(MSBuildThisFileDirectory)..\analyzers\Devity.Analyzers.dll')" />
+  </ItemGroup>
+
+  <!--
+    Implicit references: Devity.Hosting (AddDevityDefaults; it brings Nexlo.Client) and Devity.Blazor
+    (<DevityBlazor>false</DevityBlazor> for an app without Razor components). Skipped when the project already
+    references one, as a package or as a project.
+  -->
+  <ItemGroup Condition="'$(DevityImplicitReferences)' == 'true'">
+    <_DevityImplicitReference Include="Devity.Hosting" />
+    <_DevityImplicitReference Include="Devity.Blazor" Condition="'$(DevityBlazor)' == 'true'" />
+    <_DevityImplicitReference Remove="@(PackageReference)" />
+    <_DevityReferencedProjectName Include="@(ProjectReference->'%(Filename)')" />
+    <_DevityImplicitReference Remove="@(_DevityReferencedProjectName)" />
+
+    <!-- Implicit references carry their version themselves, also under Central Package Management (NU1009), so
+         the catalog's entry for them goes. -->
+    <PackageReference Include="@(_DevityImplicitReference)" Version="$(DevitySdkVersion)" IsImplicitlyDefined="true" />
+    <PackageVersion Remove="@(_DevityImplicitReference)" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.Web" />
+</Project>

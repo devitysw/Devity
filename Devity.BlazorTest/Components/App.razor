@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -18,7 +18,8 @@
 
 <body>
     <Routes @rendermode="InteractiveServer" />
-    <ReconnectModal />
+    @* Devity drives the reconnect dialog; the markup inside is the app's own (here: the defaults). *@
+    <DevityReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 

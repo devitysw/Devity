@@ -1,0 +1,5 @@
+<Project>
+  <!-- Devity.Sdk: the web host project of a Devity app. Wraps Microsoft.NET.Sdk.Web. See README.md. -->
+  <Import Project="$(MSBuildThisFileDirectory)Devity.Common.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.Web" />
+</Project>

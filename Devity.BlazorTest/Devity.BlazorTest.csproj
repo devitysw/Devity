@@ -1,10 +1,14 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project>
+
+  <!--
+    The in-repo sample of a Devity app. It uses Devity.Sdk straight from source (an app writes
+    <Project Sdk="Devity.Sdk"> and pins the version in global.json), so every build of this repo checks the SDK.
+  -->
+  <Import Project="..\Devity.Sdk\Sdk\Sdk.props" />
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- A sample: no lock file to keep up to date. -->
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,7 +20,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Project references in place of the SDK's implicit package references, which they switch off. -->
     <ProjectReference Include="..\Devity.Blazor\Devity.Blazor.csproj" />
+    <ProjectReference Include="..\Devity.Hosting\Devity.Hosting.csproj" />
+    <!-- The SDK's production checks, which a packaged SDK brings itself. -->
+    <ProjectReference Include="..\Devity.Analyzers\Devity.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
+
+  <Import Project="..\Devity.Sdk\Sdk\Sdk.targets" />
 
 </Project>

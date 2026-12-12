@@ -1,4 +1,4 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
 <Toasts @ref="_toasts"/>
 
@@ -14,7 +14,15 @@
             </div>
 
             <article class="content px-4">
-                @Body
+                <DevityErrorBoundary>
+                    <ChildContent>@Body</ChildContent>
+                    <ErrorTemplate Context="error">
+                        <div class="alert alert-danger" role="alert">
+                            <p>@error.Message <small class="text-muted">(@error.ErrorId)</small></p>
+                            <button class="btn btn-outline-danger" @onclick="error.Recover">@error.TryAgainText</button>
+                        </div>
+                    </ErrorTemplate>
+                </DevityErrorBoundary>
             </article>
         </main>
     </div>

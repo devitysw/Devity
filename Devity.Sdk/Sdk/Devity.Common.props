@@ -1,0 +1,21 @@
+<Project>
+  <!--
+    Shared by Devity.Sdk and Devity.Sdk.Library, imported before Microsoft's Sdk.props (and so before the repo's
+    Directory.Build.props and Directory.Packages.props, which can override anything set here).
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Devity.Version.props" Condition="Exists('$(MSBuildThisFileDirectory)Devity.Version.props')" />
+
+  <PropertyGroup>
+    <!-- Only inside the Devity repo, where the SDK is imported from source rather than restored. -->
+    <DevitySdkVersion Condition="'$(DevitySdkVersion)' == ''">0.0.0-local</DevitySdkVersion>
+    <UsingDevitySdk>true</UsingDevitySdk>
+
+    <!-- Central Package Management with the catalog in Packages.props. -->
+    <ManagePackageVersionsCentrally Condition="'$(ManagePackageVersionsCentrally)' == ''">true</ManagePackageVersionsCentrally>
+    <!-- A swapped or re-published package fails restore; Renovate updates packages.lock.json with the version. -->
+    <RestorePackagesWithLockFile Condition="'$(RestorePackagesWithLockFile)' == ''">true</RestorePackagesWithLockFile>
+    <!-- Transitive vulnerabilities warn too. -->
+    <NuGetAudit Condition="'$(NuGetAudit)' == ''">true</NuGetAudit>
+    <NuGetAuditMode Condition="'$(NuGetAuditMode)' == ''">all</NuGetAuditMode>
+  </PropertyGroup>
+</Project>

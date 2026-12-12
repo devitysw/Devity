@@ -1,0 +1,76 @@
+<Project>
+  <!--
+    The package catalog every app on Devity.Sdk / Devity.Sdk.Library gets through Central Package Management.
+    Apps write <PackageReference Include="…" /> without a version. Packages only one app uses get their version
+    from the app repo's own Directory.Packages.props; a one-off exception uses VersionOverride="…".
+
+    Renovate updates this file in the Devity repo. Each update is a fix(deps) commit, so it reaches every app as a
+    patch release of the SDK. Holds (see renovate.json and the design notes):
+      - Microting.EntityFrameworkCore.MySql: exactly 10.0.14, never automerged, below 11 (11.x is net11-only).
+      - MySqlConnector: at least 2.6.2 (GHSA-473q-m89c-ghf8), held on 2.x.
+  -->
+  <PropertyGroup>
+    <DevityAspNetCoreVersion>10.0.16</DevityAspNetCoreVersion>
+    <DevityEntityFrameworkCoreVersion>10.0.16</DevityEntityFrameworkCoreVersion>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(DevityPackageCatalog)' != 'false'">
+    <!-- ASP.NET Core -->
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Facebook" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client.Core" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+
+    <!-- EF Core and providers -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16" />
+    <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="[10.0.14]" />
+    <PackageVersion Include="MySqlConnector" Version="2.6.2" />
+    <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
+
+    <!-- Microsoft.Extensions -->
+    <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Polly" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
+    <PackageVersion Include="System.ServiceModel.Syndication" Version="10.0.16" />
+
+    <!-- Devity and Nexlo -->
+    <PackageVersion Include="Devity.Blazor" Version="$(DevitySdkVersion)" />
+    <PackageVersion Include="Devity.Extensions" Version="$(DevitySdkVersion)" />
+    <PackageVersion Include="Devity.Hosting" Version="$(DevitySdkVersion)" />
+    <PackageVersion Include="Devity.Hosting.SignalR" Version="$(DevitySdkVersion)" />
+    <PackageVersion Include="Devity.Mailing" Version="$(DevitySdkVersion)" />
+    <PackageVersion Include="Nexlo.Client" Version="1.1.0" />
+
+    <!-- Tests -->
+    <PackageVersion Include="bunit" Version="1.39.5" />
+    <PackageVersion Include="coverlet.collector" Version="6.0.4" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="Moq" Version="4.20.72" />
+    <PackageVersion Include="NUnit" Version="4.3.2" />
+    <PackageVersion Include="NUnit.Analyzers" Version="4.7.0" />
+    <PackageVersion Include="NUnit3TestAdapter" Version="5.0.0" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+</Project>
