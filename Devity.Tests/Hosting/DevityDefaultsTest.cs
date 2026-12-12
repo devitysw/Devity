@@ -1,0 +1,349 @@
+using System.Net;
+using Devity.Hosting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+
+namespace Devity.Tests.Hosting;
+
+public class DevityDefaultsTest
+{
+    private sealed class KeysContext(DbContextOptions<KeysContext> options) : DbContext(options), IDataProtectionKeyContext
+    {
+        public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+    }
+
+    private sealed class PlainContext(DbContextOptions<PlainContext> options) : DbContext(options);
+
+    private static WebApplicationBuilder NewBuilder(string environment, Dictionary<string, string?>? settings = null)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.WebHost.UseTestServer();
+        builder.Configuration.AddInMemoryCollection(settings ?? []);
+        return builder;
+    }
+
+    private static async Task<WebApplication> StartAsync(
+        WebApplicationBuilder builder,
+        Action<WebApplication>? map = null)
+    {
+        var app = builder.Build();
+        app.UseDevityDefaults();
+        map?.Invoke(app);
+        await app.StartAsync();
+        return app;
+    }
+
+    [Test]
+    public async Task Healthz_AnswersWithTheDatabaseCheck()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.Services.AddDbContext<KeysContext>(o => o.UseInMemoryDatabase(nameof(Healthz_AnswersWithTheDatabaseCheck)));
+        builder.AddDevityDefaults<KeysContext>();
+        await using var app = await StartAsync(builder);
+
+        var response = await app.GetTestClient().GetAsync("/healthz");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await response.Content.ReadAsStringAsync(), Is.EqualTo("Healthy"));
+    }
+
+    [Test]
+    public async Task SecurityHeaders_AreAdded_UnlessTheAppSetItsOwn()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.AddDevityDefaults(o => o.SecurityHeaders.ContentSecurityPolicy = "default-src 'self'");
+        await using var app = await StartAsync(builder, app =>
+        {
+            app.MapGet("/", () => "hi");
+            app.MapGet("/framed", (HttpContext context) =>
+            {
+                context.Response.Headers["X-Frame-Options"] = "ALLOW-FROM https://example.com";
+                return "framed";
+            });
+        });
+        var client = app.GetTestClient();
+
+        var response = await client.GetAsync("/");
+        Assert.That(response.Headers.GetValues("X-Content-Type-Options"), Is.EqualTo(new[] { "nosniff" }));
+        Assert.That(response.Headers.GetValues("Referrer-Policy"), Is.EqualTo(new[] { "strict-origin-when-cross-origin" }));
+        Assert.That(response.Headers.GetValues("X-Frame-Options"), Is.EqualTo(new[] { "SAMEORIGIN" }));
+        Assert.That(response.Headers.GetValues("Content-Security-Policy"), Is.EqualTo(new[] { "default-src 'self'" }));
+        Assert.That(response.Headers.Contains("Permissions-Policy"), Is.True);
+
+        var framed = await client.GetAsync("/framed");
+        Assert.That(framed.Headers.GetValues("X-Frame-Options"), Is.EqualTo(new[] { "ALLOW-FROM https://example.com" }));
+    }
+
+    [Test]
+    public async Task ContentSecurityPolicy_ReplacesTheFrameworksOwn()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.AddDevityDefaults(o => o.SecurityHeaders.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'self'");
+        await using var app = await StartAsync(builder, app => app.MapGet("/", (HttpContext context) =>
+        {
+            context.Response.Headers.ContentSecurityPolicy = "frame-ancestors 'self'";
+            return "hi";
+        }));
+
+        var response = await app.GetTestClient().GetAsync("/");
+
+        Assert.That(response.Headers.GetValues("Content-Security-Policy"),
+            Is.EqualTo(new[] { "default-src 'self'; frame-ancestors 'self'" }));
+    }
+
+    [Test]
+    public async Task FrameOptions_CanBeSwitchedOff()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.AddDevityDefaults(o => o.SecurityHeaders.FrameOptions = null);
+        await using var app = await StartAsync(builder, app => app.MapGet("/", () => "hi"));
+
+        var response = await app.GetTestClient().GetAsync("/");
+
+        Assert.That(response.Headers.Contains("X-Frame-Options"), Is.False);
+    }
+
+    [Test]
+    public async Task StatusCodePages_SkipApiPaths()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.AddDevityDefaults(o => o.ApiPathPrefixes = ["/api", "/hooks"]);
+        await using var app = await StartAsync(builder, app =>
+        {
+            app.MapGet("/not-found", () => Results.Content("the app's not-found page", "text/html"));
+            app.MapGet("/missing", () => Results.StatusCode(404));
+            app.MapGet("/api/missing", () => Results.StatusCode(404));
+            app.MapGet("/hooks/missing", () => Results.StatusCode(404));
+        });
+        var client = app.GetTestClient();
+
+        var page = await client.GetAsync("/missing");
+        Assert.That(page.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(await page.Content.ReadAsStringAsync(), Is.EqualTo("the app's not-found page"));
+
+        var api = await client.GetAsync("/api/missing");
+        Assert.That(api.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(await api.Content.ReadAsStringAsync(), Is.Empty);
+
+        var hook = await client.GetAsync("/hooks/missing");
+        Assert.That(await hook.Content.ReadAsStringAsync(), Is.Empty);
+    }
+
+    [Test]
+    public async Task ExceptionHandler_ReExecutesTheErrorPage_OutsideDevelopment()
+    {
+        var builder = NewBuilder(Environments.Production);
+        builder.AddDevityDefaults(o => o.DataProtection = false);
+        await using var app = await StartAsync(builder, app =>
+        {
+            app.Map("/Error", () => Results.Content("the app's error page", "text/html"));
+            app.MapGet("/boom", string () => throw new InvalidOperationException("boom"));
+        });
+
+        var response = await app.GetTestClient().GetAsync("/boom");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.InternalServerError));
+        Assert.That(await response.Content.ReadAsStringAsync(), Is.EqualTo("the app's error page"));
+    }
+
+    [Test]
+    public async Task ForwardedHeaders_FromLoopback_AreApplied()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.AddDevityDefaults();
+        await using var app = await StartAsync(builder, app => app.MapGet("/whoami",
+            (HttpContext context) => $"{context.Request.Scheme} {context.Connection.RemoteIpAddress}"));
+
+        var context = await app.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Path = "/whoami";
+            c.Connection.RemoteIpAddress = IPAddress.Loopback;
+            c.Request.Headers["X-Forwarded-For"] = "203.0.113.7";
+            c.Request.Headers["X-Forwarded-Proto"] = "https";
+        });
+
+        Assert.That(context.Request.Scheme, Is.EqualTo("https"));
+        Assert.That(context.Connection.RemoteIpAddress, Is.EqualTo(IPAddress.Parse("203.0.113.7")));
+    }
+
+    [Test]
+    public async Task ForwardedHeaders_FromAnUnknownAddress_AreIgnored()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.AddDevityDefaults();
+        await using var app = await StartAsync(builder, app => app.MapGet("/", () => "hi"));
+
+        var context = await app.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Path = "/";
+            c.Connection.RemoteIpAddress = IPAddress.Parse("198.51.100.1");
+            c.Request.Headers["X-Forwarded-For"] = "203.0.113.7";
+            c.Request.Headers["X-Forwarded-Proto"] = "https";
+        });
+
+        Assert.That(context.Request.Scheme, Is.EqualTo("http"));
+        Assert.That(context.Connection.RemoteIpAddress, Is.EqualTo(IPAddress.Parse("198.51.100.1")));
+    }
+
+    [Test]
+    public async Task ForwardedHeaders_KnownNetworksComeFromConfiguration()
+    {
+        var builder = NewBuilder(Environments.Development, new()
+        {
+            [DevityForwardedHeaders.KnownNetworksKey] = "10.89.0.0/24, 10.90.0.0/24",
+        });
+        builder.AddDevityDefaults();
+        await using var app = await StartAsync(builder, app => app.MapGet("/", () => "hi"));
+
+        var options = app.Services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value;
+
+        Assert.That(options.KnownIPNetworks.Select(n => n.ToString()),
+            Is.SupersetOf(new[] { "10.89.0.0/24", "10.90.0.0/24" }));
+    }
+
+    [Test]
+    public void ParseDefaultGateway_ReadsTheLittleEndianHexOfTheDefaultRoute()
+    {
+        const string route = """
+            Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT
+            eth0	0000590A	00000000	0001	0	0	0	00FFFFFF	0	0	0
+            eth0	00000000	0100590A	0003	0	0	0	00000000	0	0	0
+            """;
+
+        Assert.That(DevityForwardedHeaders.ParseDefaultGateway(route), Is.EqualTo(IPAddress.Parse("10.89.0.1")));
+        Assert.That(DevityForwardedHeaders.ParseDefaultGateway("Iface\tDestination\tGateway\n"), Is.Null);
+    }
+
+    [Test]
+    public void DataProtection_WithoutSharedKeys_FailsOutsideDevelopment()
+    {
+        var builder = NewBuilder(Environments.Production);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => builder.AddDevityDefaults<PlainContext>());
+
+        Assert.That(exception!.Message, Does.Contain("IDataProtectionKeyContext"));
+    }
+
+    [Test]
+    public async Task DataProtection_KeepsTheApplicationName_AndTheKeysInTheDatabase()
+    {
+        var builder = NewBuilder(Environments.Production);
+        builder.Services.AddDbContext<KeysContext>(o => o.UseInMemoryDatabase(nameof(DataProtection_KeepsTheApplicationName_AndTheKeysInTheDatabase)));
+        builder.AddDevityDefaults<KeysContext>(o => o.ApplicationName = "Nexlo.Web");
+        await using var app = await StartAsync(builder);
+
+        var options = app.Services.GetRequiredService<IOptions<DataProtectionOptions>>().Value;
+        Assert.That(options.ApplicationDiscriminator, Is.EqualTo("Nexlo.Web"));
+
+        app.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("test").Protect("x");
+        await using var scope = app.Services.CreateAsyncScope();
+        Assert.That(await scope.ServiceProvider.GetRequiredService<KeysContext>().DataProtectionKeys.CountAsync(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task Cookies_ArePrefixed_WhenAPrefixIsSet()
+    {
+        var builder = NewBuilder(Environments.Production);
+        builder.AddDevityDefaults(o => { o.DataProtection = false; o.CookiePrefix = "Finvio"; });
+        builder.Services.AddAuthentication().AddCookie();
+        await using var app = await StartAsync(builder);
+
+        var cookie = app.Services.GetRequiredService<IOptionsMonitor<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>>()
+            .Get("Cookies").Cookie;
+
+        Assert.That(cookie.Name, Is.EqualTo("Finvio.Auth"));
+        Assert.That(cookie.HttpOnly, Is.True);
+        Assert.That(cookie.SameSite, Is.EqualTo(SameSiteMode.Lax));
+        Assert.That(cookie.SecurePolicy, Is.EqualTo(CookieSecurePolicy.Always));
+    }
+
+    [Test]
+    public async Task Antiforgery_WorksOverPlainHttp_OutsideDevelopment()
+    {
+        // Health monitors call the app's port directly over http; a page with a form must not fail there.
+        var builder = NewBuilder(Environments.Production);
+        builder.AddDevityDefaults(o => o.DataProtection = false);
+        builder.Services.AddAntiforgery();
+        await using var app = await StartAsync(builder, app => app.MapGet("/form", (HttpContext context,
+            Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery) => antiforgery.GetAndStoreTokens(context).RequestToken));
+
+        var response = await app.GetTestClient().GetAsync("http://localhost/form");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+
+    [Test]
+    public async Task Localization_UsesTheFirstCultureAndTheCookie()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.AddDevityDefaults(o => { o.Cultures = ["sk", "en"]; o.CultureCookieName = "nx-culture"; });
+        await using var app = await StartAsync(builder, app => app.MapGet("/culture",
+            () => System.Globalization.CultureInfo.CurrentCulture.Name));
+        var client = app.GetTestClient();
+
+        Assert.That(await client.GetStringAsync("/culture"), Is.EqualTo("sk"));
+
+        var request = new HttpRequestMessage(HttpMethod.Get, "/culture");
+        request.Headers.Add("Cookie", "nx-culture=c=en|uic=en");
+        Assert.That(await (await client.SendAsync(request)).Content.ReadAsStringAsync(), Is.EqualTo("en"));
+    }
+
+    [Test]
+    public async Task ShutdownTimeout_DefaultsToTenSeconds()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.AddDevityDefaults();
+        await using var app = await StartAsync(builder);
+
+        Assert.That(app.Services.GetRequiredService<IOptions<HostOptions>>().Value.ShutdownTimeout,
+            Is.EqualTo(TimeSpan.FromSeconds(10)));
+    }
+
+    [Test]
+    public void Nexlo_WithoutAnApiKey_IsNotRegistered()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.AddDevityDefaults();
+
+        Assert.That(builder.Services.Any(s => s.ServiceType.FullName == "Nexlo.Client.INexloDispatchQueue"), Is.False);
+    }
+
+    [Test]
+    public void Nexlo_BindsTheClientSection_AndDefaultsTheHost()
+    {
+        var builder = NewBuilder(Environments.Development, new()
+        {
+            ["Nexlo:Client:ApiKey"] = "key-from-client-section",
+            ["Nexlo:Client:Tags:area"] = "web",
+        });
+        builder.AddDevityDefaults();
+        using var provider = builder.Services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<Nexlo.Client.NexloExceptionReportingOptions>>().Value;
+
+        Assert.That(options.ApiKey, Is.EqualTo("key-from-client-section"));
+        Assert.That(options.HostUrl, Is.EqualTo(DevityDefaultsExtensions.DefaultNexloHostUrl));
+        Assert.That(options.Tags["area"], Is.EqualTo("web"));
+    }
+
+    [Test]
+    public void UseDevityDefaults_WithoutAdd_SaysWhatToDo()
+    {
+        var builder = NewBuilder(Environments.Development);
+        var app = builder.Build();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => app.UseDevityDefaults());
+
+        Assert.That(exception!.Message, Does.Contain("AddDevityDefaults"));
+    }
+}

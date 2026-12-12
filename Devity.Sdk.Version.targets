@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    Bakes the package's own version into Sdk/Devity.Version.props, so the SDK knows which Devity.* versions to
+    reference (the catalog's Devity.* entries and the implicit references). Packs it next to the other SDK files.
+  -->
+  <Target Name="DevityWriteSdkVersion" BeforeTargets="_GetPackageFiles;GenerateNuspec">
+    <PropertyGroup>
+      <_DevityVersionFile>$(IntermediateOutputPath)Devity.Version.props</_DevityVersionFile>
+    </PropertyGroup>
+    <WriteLinesToFile
+      File="$(_DevityVersionFile)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true"
+      Lines="&lt;Project&gt;&lt;PropertyGroup&gt;&lt;DevitySdkVersion&gt;$(PackageVersion)&lt;/DevitySdkVersion&gt;&lt;/PropertyGroup&gt;&lt;/Project&gt;" />
+    <ItemGroup>
+      <None Include="$(_DevityVersionFile)" Pack="true" PackagePath="Sdk\" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,21 +1,18 @@
 using Devity.BlazorTest.Components;
+using Devity.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Nexlo (when Nexlo:ApiKey is set), /healthz, forwarded headers, Data Protection, error and status code pages,
+// cookies, security headers, logging. A real app passes its DbContext: AddDevityDefaults<ApplicationDbContext>().
+builder.AddDevityDefaults(o => o.DataProtectionKeysPath = Path.Combine(Path.GetTempPath(), "Devity.BlazorTest-keys"));
+
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
-}
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseDevityDefaults();
 app.UseHttpsRedirection();
 
 app.UseAntiforgery();

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The library/test-project twin of Devity.Sdk: the same shared files, wrapping Microsoft.NET.Sdk. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageType>MSBuildSdk</PackageType>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <Description>MSBuild project SDK for the class libraries and test projects of Devity apps: the same defaults and package catalog as Devity.Sdk, on Microsoft.NET.Sdk. Use with &lt;Project Sdk="Devity.Sdk.Library"&gt;.</Description>
+    <PackageTags>msbuild;sdk;msbuildsdk;devity</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Sdk\*.props;Sdk\*.targets" Pack="true" PackagePath="Sdk\" />
+    <None Include="..\Devity.Sdk\Sdk\Devity.Common.props;..\Devity.Sdk\Sdk\Devity.Common.targets;..\Devity.Sdk\Sdk\Packages.props" Pack="true" PackagePath="Sdk\" />
+    <None Include="..\Devity.Sdk\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <Import Project="..\Devity.Sdk.Version.targets" />
+
+</Project>

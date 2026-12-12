@@ -512,6 +512,64 @@ Parameters:
 - `LeaveDurationMilliseconds`: how long the slide in and out takes; a hidden toast stays rendered this long. Defaults to `500`
 - `SwipeToDismiss`: where toasts can be swiped to dismiss them, defaults to `SwipeDirections.Horizontal`; `None` turns it off
 
+### Reconnecting: `DevityReconnectModal`
+
+Built for blue/green deploys, where every deploy drops every circuit. Devity owns the behaviour; the app keeps its
+look (no CSS ships). Put it in `App.razor` in place of the template's `ReconnectModal`:
+
+```razor
+<DevityReconnectModal Context="text">
+    <div class="my-reconnect-box">
+        <p data-devity-reconnect-for="reconnecting">@text.Reconnecting</p>
+        <p data-devity-reconnect-for="reloading">@text.Reloading</p>
+        <p data-devity-reconnect-for="paused">@text.Paused</p>
+        <p data-devity-reconnect-for="waiting">@text.WaitingForServer</p>
+    </div>
+</DevityReconnectModal>
+```
+
+- nothing shows for the first 2 s (`QuietMilliseconds`): most deploy reconnects finish within it;
+- the server no longer has the circuit: `Blazor.resumeCircuit()`, else the page reloads itself;
+- the server does not answer: it polls `_blazor/initializers` with backoff, never gives up, then reconnects or
+  reloads. No Retry button is needed anywhere.
+
+It renders the `<dialog id="components-reconnect-modal" class="devity-reconnect">` the framework needs and sets
+`data-state` (`connected`, `quiet`, `reconnecting`, `reloading`, `paused`, `waiting`) on it. Elements marked
+`data-devity-reconnect-for="…"` (space-separated states) are hidden in the other states. The circuit is gone while
+these apply, so they are set by Devity.Blazor's JS initializer, not by rendering; that initializer does nothing on a
+page without the component. Texts come in Slovak and English; `ReconnectingText` etc. replace them.
+
+The dialog itself is rendered by Devity, so style it from a global stylesheet (`#components-reconnect-modal`),
+not from a scoped `.razor.css`.
+
+### Errors: `DevityErrorBoundary` and `DevityErrorInfo`
+
+Wrap each layout's `@Body`, so a failing component shows the app's markup instead of ending the circuit:
+
+```razor
+<DevityErrorBoundary>
+    <ChildContent>@Body</ChildContent>
+    <ErrorTemplate Context="error">
+        <p>@error.Message (@error.ErrorId)</p>
+        <button @onclick="error.Recover">@error.TryAgainText</button>
+    </ErrorTemplate>
+</DevityErrorBoundary>
+```
+
+It recovers when the user navigates elsewhere, and logs the exception at Error with the id shown to the user (so
+Nexlo reports it), except exceptions that only mean the browser went away (`CircuitErrors.IsCircuitClosed`).
+`error.Exception` is set in Development only.
+
+The app's `/Error` page keeps its design and takes the request id and texts from `DevityErrorInfo`:
+
+```razor
+<DevityErrorInfo Context="info">
+    <h1>@info.Title</h1>
+    <p>@info.Message</p>
+    <code>@info.RequestId</code>
+</DevityErrorInfo>
+```
+
 ## Local stylesheet build
 
 When developing this package locally, rebuild the generated stylesheet after changing `app.css`:

@@ -18,14 +18,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # All six packages share one SemVer version, bumped from the conventional commits since the last vX.Y.Z tag
+  # All packages share one SemVer version, bumped from the conventional commits since the last vX.Y.Z tag
   # (README.md, "Versioning"). Commits that touch none of the packages, or only docs/ci/chore/test, release nothing.
   compute-version:
     if: github.ref == 'refs/heads/main'  # release only what is on main
     uses: dkorecko/reusable-workflows/.github/workflows/semver-version.yml@main
     with:
       initial_version: '2027.0.0'
-      paths: 'Devity.Extensions Devity.Blazor Devity.Mailing Devity.Payout Devity.Hosting Devity.Hosting.SignalR Directory.Build.props'
+      paths: 'Devity.Extensions Devity.Blazor Devity.Mailing Devity.Payout Devity.Hosting Devity.Hosting.SignalR Devity.Sdk Devity.Sdk.Library Devity.Sdk.Version.targets Directory.Build.props'
 
   publish-extensions:
     needs: compute-version
@@ -85,11 +85,31 @@ jobs:
     secrets:
       NUGET_USER: ${{ secrets.NUGET_USER }}
 
+  publish-sdk:
+    needs: compute-version
+    if: needs.compute-version.outputs.release == 'true'
+    uses: devitysw/Devity/.github/workflows/publish-package.yml@main
+    with:
+      PROJECT_NAME: 'Sdk'
+      VERSION: ${{ needs.compute-version.outputs.version }}
+    secrets:
+      NUGET_USER: ${{ secrets.NUGET_USER }}
+
+  publish-sdk-library:
+    needs: compute-version
+    if: needs.compute-version.outputs.release == 'true'
+    uses: devitysw/Devity/.github/workflows/publish-package.yml@main
+    with:
+      PROJECT_NAME: 'Sdk.Library'
+      VERSION: ${{ needs.compute-version.outputs.version }}
+    secrets:
+      NUGET_USER: ${{ secrets.NUGET_USER }}
+
   # Only once every package is on nuget.org: the tag is where the next run counts commits from.
   tag-release:
-    needs: [compute-version, publish-extensions, publish-blazor, publish-mailing, publish-payout, publish-hosting, publish-hosting-signalr]
+    needs: [compute-version, publish-extensions, publish-blazor, publish-mailing, publish-payout, publish-hosting, publish-hosting-signalr, publish-sdk, publish-sdk-library]
     uses: dkorecko/reusable-workflows/.github/workflows/semver-release.yml@main
     with:
       version: ${{ needs.compute-version.outputs.version }}
       previous_tag: ${{ needs.compute-version.outputs.previous_tag }}
-      paths: 'Devity.Extensions Devity.Blazor Devity.Mailing Devity.Payout Devity.Hosting Devity.Hosting.SignalR Directory.Build.props'
+      paths: 'Devity.Extensions Devity.Blazor Devity.Mailing Devity.Payout Devity.Hosting Devity.Hosting.SignalR Devity.Sdk Devity.Sdk.Library Devity.Sdk.Version.targets Directory.Build.props'

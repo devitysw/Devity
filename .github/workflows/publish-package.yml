@@ -25,6 +25,8 @@ on:
           - Payout
           - Hosting
           - Hosting.SignalR
+          - Sdk
+          - Sdk.Library
       VERSION:
         required: true
         type: string
@@ -55,7 +57,7 @@ jobs:
       # if: steps.check-changes.outputs.changes != '' || github.event_name == 'workflow_dispatch'
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 9.0.x
+        dotnet-version: 10.0.x
 
     - name: Determine package version args
       id: pkgver

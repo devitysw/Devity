@@ -24,4 +24,28 @@
   <data name="Loading" xml:space="preserve">
     <value>Načítava sa</value>
   </data>
+  <data name="Reconnecting to the server…" xml:space="preserve">
+    <value>Obnovuje sa spojenie so serverom…</value>
+  </data>
+  <data name="Loading the page again…" xml:space="preserve">
+    <value>Stránka sa znova načítava…</value>
+  </data>
+  <data name="The connection is paused." xml:space="preserve">
+    <value>Spojenie je pozastavené.</value>
+  </data>
+  <data name="Waiting for the server. The page continues on its own once it is back." xml:space="preserve">
+    <value>Čaká sa na server. Keď bude znova dostupný, stránka bude pokračovať sama.</value>
+  </data>
+  <data name="Something went wrong here." xml:space="preserve">
+    <value>Tu sa niečo pokazilo.</value>
+  </data>
+  <data name="Try again" xml:space="preserve">
+    <value>Skúsiť znova</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Chyba</value>
+  </data>
+  <data name="An error occurred while processing your request." xml:space="preserve">
+    <value>Pri spracovaní vašej požiadavky nastala chyba.</value>
+  </data>
 </root>

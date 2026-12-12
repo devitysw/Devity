@@ -1,0 +1,10 @@
+<Project>
+  <!-- Devity.Sdk.Library: an app's class libraries and test projects. Wraps Microsoft.NET.Sdk. See README.md. -->
+  <PropertyGroup>
+    <!-- In the package the shared files sit next to this one; in the Devity repo they are Devity.Sdk's. -->
+    <_DevitySdkCommonDirectory Condition="Exists('$(MSBuildThisFileDirectory)Devity.Common.props')">$(MSBuildThisFileDirectory)</_DevitySdkCommonDirectory>
+    <_DevitySdkCommonDirectory Condition="'$(_DevitySdkCommonDirectory)' == ''">$(MSBuildThisFileDirectory)..\..\Devity.Sdk\Sdk\</_DevitySdkCommonDirectory>
+  </PropertyGroup>
+  <Import Project="$(_DevitySdkCommonDirectory)Devity.Common.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+</Project>

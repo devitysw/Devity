@@ -17,7 +17,66 @@ always live and the job lock does nothing.
 Install-Package Devity.Hosting
 ```
 
-## Setup
+## Defaults for every app: `AddDevityDefaults`
+
+One call for what every Devity app sets up the same way. On `Devity.Sdk` the package is referenced implicitly.
+
+```csharp
+builder.AddDevityDefaults<ApplicationDbContext>(o =>
+{
+    o.ApplicationName = "Nexlo.Web";          // keep the app's existing Data Protection name
+    o.Cultures = ["sk", "en"];                // optional: request localization
+    o.SecurityHeaders.ContentSecurityPolicy = "default-src 'self'; …"; // optional
+});
+// the app's own services
+var app = builder.Build();
+await app.MigrateDatabaseAsync<ApplicationDbContext>();
+app.UseDevityDefaults();                      // first in the pipeline
+// the app's own middleware and endpoints
+```
+
+`AddDevityDefaults()` without a DbContext is for apps without EF Core (no database check; Data Protection keys go
+to `o.DataProtectionKeysPath`).
+
+| Part | Default | What it does | Switch |
+|---|---|---|---|
+| Nexlo | on | `AddNexloExceptionReporting` from the `Nexlo:Client` section, else `Nexlo`; host `https://nexlo.devity.sk`, version from the entry assembly. Off, with a log line, when there is no ApiKey. | `o.Nexlo`, `o.ConfigureNexlo` |
+| Health | on | `LiveInstance`, `OwnServer`, `/healthz` with the database check. | `o.HealthChecks` |
+| Forwarded headers | on | X-Forwarded-For/-Proto from loopback and the Unix socket; inside a container also the network's default gateway; plus `Devity:ForwardedHeaders:KnownNetworks`. Logs whom it trusts, warns once about X-Forwarded-For from anyone else. | `o.ForwardedHeaders` |
+| Data Protection | on | `SetApplicationName` + keys in the database (`IDataProtectionKeyContext`) or `o.DataProtectionKeysPath`. Outside Development, startup fails when keys would stay per process. | `o.DataProtection` |
+| Error pages | on | Outside Development `UseExceptionHandler("/Error")` + HSTS; `/not-found` re-executed for bodiless 4xx/5xx, except under `o.ApiPathPrefixes` (default `/api`). | `o.ErrorPath`, `o.NotFoundPath` |
+| Cookies | on | Auth cookies HttpOnly, SameSite=Lax, Secure (SameAsRequest in Development). `o.CookiePrefix` names them `<prefix>.Auth`/`.External`/`.Antiforgery`. The antiforgery cookie keeps the framework's Secure setting. | `o.Cookies` |
+| Localization | off | Set `o.Cultures` (first = default), `o.CultureCookieName`. | |
+| Blazor | on | `DetailedErrors` in Development only. | `o.Blazor` |
+| Security headers | on | `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: SAMEORIGIN`, each only when the response has none; `o.SecurityHeaders.ContentSecurityPolicy` replaces any CSP. | `o.SecurityHeaders` |
+| Logging | on | Under systemd (`JOURNAL_STREAM`): the systemd console format (one line, syslog priority). In a container: one line, UTC timestamps, no colours. | `o.Logging` |
+| Shutdown timeout | 10 s | Fleet's drain is over by then. | `o.ShutdownTimeout` |
+| Secrets check | on | Outside Development, warns about passwords, API keys and secrets that come from appsettings*.json. | `o.WarnAboutSecretsInFiles` |
+
+Everything is registered with `Configure`/`TryAdd`, so the app's own configuration after `AddDevityDefaults` wins.
+
+## Recurring jobs: `DevityRecurringJob`
+
+```csharp
+public sealed class CleanupJob(IServiceProvider services) : DevityRecurringJob(services)
+{
+    protected override TimeSpan Interval => TimeSpan.FromHours(1);
+
+    protected override async Task RunOnceAsync(IServiceProvider scoped, CancellationToken cancellationToken)
+    {
+        var db = scoped.GetRequiredService<ApplicationDbContext>();
+        …
+    }
+}
+
+builder.Services.AddDevityJob<CleanupJob>();
+```
+
+Each run waits until this copy is live and holds the job's lock (`EnterJobAsync`, below), gets a new DI scope, and
+logs an exception at Error and goes on. Shutdown ends the wait between runs at once. `InitialDelay` (default one
+interval), `RunWhenNotLive` and `Name` can be overridden.
+
+## Setup without the defaults
 
 ```csharp
 using Devity.Hosting;
