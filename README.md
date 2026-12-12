@@ -41,10 +41,10 @@ Package-specific documentation:
 
 ## Requirements
 
-- `Devity.Extensions`: `net9.0`
+- `Devity.Extensions`: `net10.0`
 - `Devity.Blazor`: `net10.0`
-- `Devity.Mailing`: `net9.0`
-- `Devity.Payout`: `net7.0`
+- `Devity.Mailing`: `net10.0`
+- `Devity.Payout`: `net10.0`
 - `Devity.Hosting`: `net10.0` (ASP.NET Core, EF Core, Nexlo.Client)
 - `Devity.Hosting.SignalR`: `net10.0` (Devity.Hosting, SignalR client)
 - `Devity.Sdk`, `Devity.Sdk.Library`: MSBuild SDKs for apps on `net10.0`

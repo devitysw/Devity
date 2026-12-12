@@ -22,7 +22,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          # The tests and most packages target net10.0; Devity.Extensions and Devity.Mailing still build for net9.0.
+          # Every package and the tests target net10.0.
           dotnet-version: 10.0.x
 
       - name: Restore
