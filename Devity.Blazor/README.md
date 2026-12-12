@@ -557,7 +557,7 @@ Wrap each layout's `@Body`, so a failing component shows the app's markup instea
 ```
 
 It recovers when the user navigates elsewhere, and logs the exception at Error with the id shown to the user (so
-Nexlo reports it), except exceptions that only mean the browser went away (`CircuitErrors.IsCircuitClosed`).
+Nexlo reports it), except exceptions that only mean the browser went away (`NexloCircuitErrors.IsCircuitClosed` from Nexlo.Client, the same rules Nexlo reporting uses).
 `error.Exception` is set in Development only.
 
 The app's `/Error` page keeps its design and takes the request id and texts from `DevityErrorInfo`:

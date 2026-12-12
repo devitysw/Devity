@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Nexlo.Client;
 
 namespace Devity.Blazor;
 
@@ -54,7 +55,7 @@ public sealed class DevityErrorBoundary : ErrorBoundaryBase, IDisposable
     protected override Task OnErrorAsync(Exception exception)
     {
         errorId = NewErrorId();
-        if (!CircuitErrors.IsCircuitClosed(exception))
+        if (!NexloCircuitErrors.IsCircuitClosed(exception))
         {
             LoggerFactory.CreateLogger<DevityErrorBoundary>()
                 .LogError(exception, "A component failed (error {ErrorId}).", errorId);
