@@ -42,9 +42,13 @@ public sealed class DevityDefaultsOptions
     /// copies share).</summary>
     public string? DataProtectionKeysPath { get; set; }
 
-    /// <summary>The error page re-executed for an unhandled exception outside Development (with HSTS).
-    /// <c>null</c>: neither is added.</summary>
+    /// <summary>The error page re-executed for an unhandled exception outside Development. <c>null</c>: no exception
+    /// handler (the app handles exceptions itself).</summary>
     public string? ErrorPath { get; set; } = "/Error";
+
+    /// <summary>HSTS outside Development, so browsers stay on https. On its own switch, so an app with its own
+    /// exception handling (<see cref="ErrorPath"/> = <c>null</c>) keeps it.</summary>
+    public bool Hsts { get; set; } = true;
 
     /// <summary>The page re-executed for 4xx/5xx responses without a body. <c>null</c>: no status code pages.</summary>
     public string? NotFoundPath { get; set; } = "/not-found";

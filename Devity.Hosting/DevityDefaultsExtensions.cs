@@ -194,6 +194,10 @@ public static class DevityDefaultsExtensions
         if (options.ErrorPath is { } errorPath && !app.Environment.IsDevelopment())
         {
             app.UseExceptionHandler(errorPath, createScopeForErrors: true);
+        }
+
+        if (options.Hsts && !app.Environment.IsDevelopment())
+        {
             app.UseHsts();
         }
 

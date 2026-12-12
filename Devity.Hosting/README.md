@@ -44,7 +44,8 @@ to `o.DataProtectionKeysPath`).
 | Health | on | `LiveInstance`, `OwnServer`, `/healthz` with the database check, and outside Development unhealthy while the error or not-found page is missing or needs sign-in. | `o.HealthChecks` |
 | Forwarded headers | on | X-Forwarded-For/-Proto from loopback and the Unix socket; inside a container also the network's default gateway; plus `Devity:ForwardedHeaders:KnownNetworks`. Logs whom it trusts, warns once about X-Forwarded-For from anyone else. | `o.ForwardedHeaders` |
 | Data Protection | on | `SetApplicationName` + keys in the database (`IDataProtectionKeyContext`) or `o.DataProtectionKeysPath`. Outside Development, startup fails when keys would stay per process. | `o.DataProtection` |
-| Error pages | on | Outside Development `UseExceptionHandler("/Error")` + HSTS; `/not-found` re-executed for bodiless 4xx/5xx, except under `o.ApiPathPrefixes` (default `/api`). | `o.ErrorPath`, `o.NotFoundPath` |
+| Error pages | on | Outside Development `UseExceptionHandler("/Error")`; `/not-found` re-executed for bodiless 4xx/5xx, except under `o.ApiPathPrefixes` (default `/api`). | `o.ErrorPath`, `o.NotFoundPath` |
+| HSTS | on | Outside Development, independent of the error page. | `o.Hsts` |
 | Cookies | on | Auth cookies HttpOnly, SameSite=Lax, Secure (SameAsRequest in Development). `o.CookiePrefix` names them `<prefix>.Auth`/`.External`/`.Antiforgery`. The antiforgery cookie keeps the framework's Secure setting. | `o.Cookies` |
 | Localization | off | Set `o.Cultures` (first = default), `o.CultureCookieName`. | |
 | Blazor | on | `DetailedErrors` in Development only. | `o.Blazor` |
@@ -134,8 +135,10 @@ sent) is what would cause the duplicate. Give every job its own name, the same i
 
 `MapDevityHealthChecks()` maps `/healthz` (`HostingExtensions.HealthPath`): `200 Healthy` or
 `503 Unhealthy`, anonymous and without rate limiting. It checks the database only, never e-mail or other
-outside services, so an outage of those does not block a deploy. Keep it off the internet: Fleet's nginx
-answers it on localhost only.
+outside services, so an outage of those does not block a deploy. It answers only callers on the same machine
+and gives everyone else a 404: the Unix socket, loopback (nginx on the host, after forwarded headers), or a trusted
+proxy that forwards no one (the host checking a container through its gateway). Fleet's nginx also answers it on
+localhost only, but its rule matches the exact path, and routing ignores case.
 
 With `AddDevityDefaults` it also checks the app's setup (`devity-setup`): the error and not-found pages must be
 endpoints a signed-out visitor can open. Outside Development a problem makes it unhealthy, so that copy never goes

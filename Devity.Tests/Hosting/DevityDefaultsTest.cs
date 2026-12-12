@@ -346,4 +346,58 @@ public class DevityDefaultsTest
 
         Assert.That(exception!.Message, Does.Contain("AddDevityDefaults"));
     }
+
+    [TestCase(null, null, "/healthz", 200, TestName = "Healthz: the Unix socket")]
+    [TestCase("127.0.0.1", null, "/healthz", 200, TestName = "Healthz: loopback")]
+    [TestCase("127.0.0.1", "127.0.0.1", "/healthz", 200, TestName = "Healthz: nginx on this host, asked from localhost")]
+    [TestCase("127.0.0.1", "203.0.113.7", "/HEALTHZ", 404, TestName = "Healthz: nginx forwarding someone from outside")]
+    [TestCase("10.89.0.1", null, "/healthz", 200, TestName = "Healthz: the host through a trusted container gateway")]
+    [TestCase("10.89.0.1", "203.0.113.7", "/healthz", 404, TestName = "Healthz: a client forwarded by the container gateway")]
+    [TestCase("198.51.100.4", null, "/healthz", 404, TestName = "Healthz: someone else, directly")]
+    [TestCase("198.51.100.4", "127.0.0.1", "/healthz", 404, TestName = "Healthz: someone else, claiming to be localhost")]
+    public async Task Healthz_AnswersOnlyThisMachine(string? remote, string? forwardedFor, string path, int expected)
+    {
+        var builder = NewBuilder(Environments.Development, new()
+        {
+            [DevityForwardedHeaders.KnownNetworksKey] = "10.89.0.0/24",
+        });
+        builder.AddDevityDefaults();
+        await using var app = await StartAsync(builder);
+
+        var context = await app.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Path = path;
+            c.Connection.RemoteIpAddress = remote is null ? null : IPAddress.Parse(remote);
+            if (forwardedFor is not null)
+            {
+                c.Request.Headers["X-Forwarded-For"] = forwardedFor;
+            }
+        });
+
+        Assert.That(context.Response.StatusCode, Is.EqualTo(expected));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Hsts_HasItsOwnSwitch_IndependentOfTheErrorPage(bool hsts)
+    {
+        var builder = NewBuilder(Environments.Production);
+        builder.AddDevityDefaults(o =>
+        {
+            o.DataProtection = false;
+            o.ErrorPath = null;
+            o.Hsts = hsts;
+        });
+        await using var app = await StartAsync(builder, app => app.MapGet("/", () => "hi"));
+
+        // HSTS is never sent for localhost, so ask as the public host over https.
+        var context = await app.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Scheme = "https";
+            c.Request.Host = new HostString("app.example.com");
+            c.Request.Path = "/";
+        });
+
+        Assert.That(context.Response.Headers.ContainsKey("Strict-Transport-Security"), Is.EqualTo(hsts));
+    }
 }
