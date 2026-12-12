@@ -17,7 +17,7 @@
     <PackageReference Include="Microsoft.Extensions.Localization" Version="10.0.16" />
     <!-- NexloCircuitErrors: the error boundary skips what only means the browser went away, by the same rules as
          Nexlo's own reporting. -->
-    <PackageReference Include="Nexlo.Client" Version="1.1.0" />
+    <PackageReference Include="Nexlo.Client" Version="1.1.1" />
   </ItemGroup>
 
   <ItemGroup>
