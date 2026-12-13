@@ -14,6 +14,15 @@
 
   <Import Project="$(MSBuildThisFileDirectory)Packages.props" Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
 
+  <!--
+    NuGet uses central versions only when CentralPackageVersionsFileImported is true, which Microsoft's props set only
+    when they find a Directory.Packages.props. The catalog above is that file for an app with no packages of its own,
+    which would otherwise fail restore with NU1015 for every reference written without a version.
+  -->
+  <PropertyGroup Condition="'$(ManagePackageVersionsCentrally)' == 'true' And '$(DevityPackageCatalog)' != 'false'">
+    <CentralPackageVersionsFileImported>true</CentralPackageVersionsFileImported>
+  </PropertyGroup>
+
   <ItemGroup>
     <AssemblyMetadata Include="DevitySdkVersion" Value="$(DevitySdkVersion)" />
   </ItemGroup>

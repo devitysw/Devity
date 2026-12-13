@@ -71,6 +71,23 @@ public class DevityAppAnalyzerTest
         [Layout(typeof(StaticLayout))]
         [ExcludeFromInteractiveRouting]
         public class About : ComponentBase { }
+
+        // What Razor emits for @rendermode InteractiveServer on a page.
+        /*LIVE*/[Route("/live")]
+        [Live.ServerMode]
+        public class Live : ComponentBase
+        {
+            protected override void BuildRenderTree(RenderTreeBuilder builder)
+            {
+                /*LIVE-BOUNDARY*/builder.OpenComponent<DevityErrorBoundary>(0);
+                builder.CloseComponent();
+            }
+
+            private sealed class ServerMode : RenderModeAttribute
+            {
+                public override IComponentRenderMode Mode => Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer;
+            }
+        }
         """;
 
     private static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(
@@ -215,6 +232,25 @@ public class DevityAppAnalyzerTest
         Assert.That(await AnalyzeAsync(own.Replace("/*OPTIONS*/", ", o => o.HttpsRedirection = false")), Is.Empty);
         Assert.That(Ids(await AnalyzeAsync(own.Replace("/*OPTIONS*/", ", o => o.HttpsRedirection = true"))),
             Is.EqualTo(new[] { "DEVITY006" }));
+    }
+
+    [Test]
+    public async Task APageWithItsOwnRenderModeAndNoBoundary_IsDevity007_AWarning()
+    {
+        var diagnostics = await AnalyzeAsync(components: Components.Replace("/*LIVE-BOUNDARY*/", "//"));
+
+        Assert.That(Ids(diagnostics), Is.EqualTo(new[] { "DEVITY007" }));
+        Assert.That(diagnostics[0].Severity, Is.EqualTo(DiagnosticSeverity.Warning));
+        Assert.That(diagnostics[0].GetMessage(), Does.StartWith("The page Live sets its own render mode"));
+    }
+
+    [Test]
+    public async Task APageWithItsOwnRenderMode_CanBeExcused_WithSuppressMessage()
+    {
+        var components = Components.Replace("/*LIVE-BOUNDARY*/", "//").Replace("/*LIVE*/",
+            "[System.Diagnostics.CodeAnalysis.SuppressMessage(\"Devity\", \"DEVITY007\", Justification = \"test\")]");
+
+        Assert.That(await AnalyzeAsync(components: components), Is.Empty);
     }
 
     [Test]
