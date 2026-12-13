@@ -59,8 +59,9 @@ no CI minutes:
 | DEVITY004 | render `<DevityReconnectModal>` (in `App.razor`) |
 | DEVITY005 | wrap `@Body` in `<DevityErrorBoundary>` in every layout used by interactive pages: a layout used only by pages with `[ExcludeFromInteractiveRouting]` needs none |
 | DEVITY006 (warning) | not call `app.UseHttpsRedirection()` itself: `UseDevityDefaults` redirects when the app serves https, and behind nginx the call only logs "Failed to determine the https port". `o.HttpsRedirection = false` keeps the app's own |
+| DEVITY007 (warning) | give every page that sets its own `@rendermode` its own `<DevityErrorBoundary>`: such a page is its own interactive root, so the layout's boundary, rendered statically, never sees its errors. Wrap a child component that holds the page's logic (the boundary catches its descendants, not the page's own lifecycle), or make interactivity app-wide with `<Routes @rendermode="…" />` |
 
-The Blazor rules (002-005) apply only with `DevityBlazor` on. Setting `o.ErrorPath` or `o.NotFoundPath` to `null`
+The Blazor rules (002-005, 007) apply only with `DevityBlazor` on. Setting `o.ErrorPath` or `o.NotFoundPath` to `null`
 switches its page off and its check with it. The pages, the dialog's markup and the error template stay the app's
 own design; the checks only make sure they exist.
 
@@ -86,7 +87,8 @@ references without a version:
 ```
 
 Packages only one app uses get their version from the app repository's own `Directory.Packages.props` (without
-setting `ManagePackageVersionsCentrally` there, so projects not on the SDK are unaffected). A one-off exception:
+setting `ManagePackageVersionsCentrally` there, so projects not on the SDK are unaffected). An app with no packages of
+its own needs no such file. A one-off exception:
 `<PackageReference Include="…" VersionOverride="…" />`. `<DevityPackageCatalog>false</DevityPackageCatalog>` turns
 the catalog off.
 

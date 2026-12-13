@@ -64,8 +64,15 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, helpLinkUri: HelpLink,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    public static readonly DiagnosticDescriptor InteractivePageWithoutBoundary = new(
+        "DEVITY007",
+        "An interactive page needs its own DevityErrorBoundary",
+        "The page {0} sets its own render mode, so it runs as its own interactive root and the layout's error boundary, rendered statically, cannot catch its errors: a failure leaves the page blank. Render <DevityErrorBoundary> in the page around a child component that holds the page's logic, or make interactivity app-wide (<Routes @rendermode=\"…\" />).",
+        Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, helpLinkUri: HelpLink,
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(MissingDefaults, ErrorPage, NotFoundPage, MissingReconnectModal, MissingErrorBoundary, OwnHttpsRedirection);
+        ImmutableArray.Create(MissingDefaults, ErrorPage, NotFoundPage, MissingReconnectModal, MissingErrorBoundary, OwnHttpsRedirection, InteractivePageWithoutBoundary);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -218,7 +225,7 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         var routes = new List<string>();
         Location? routeLocation = null;
         INamedTypeSymbol? layout = null;
-        bool allowAnonymous = false, excluded = false;
+        bool allowAnonymous = false, excluded = false, ownRenderMode = false;
         foreach (var attribute in type.GetAttributes())
         {
             var attributeClass = attribute.AttributeClass;
@@ -238,6 +245,11 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
             {
                 excluded = true;
             }
+            else if (attributeClass is not null && DerivesFrom(attributeClass, types.RenderModeAttribute))
+            {
+                // What Razor emits for @rendermode on a component: a nested RenderModeAttribute subclass.
+                ownRenderMode = true;
+            }
         }
 
         lock (state)
@@ -245,7 +257,7 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
             if (routes.Count > 0)
             {
                 routeLocation = RazorFileLocation(type, context.CancellationToken);
-                state.Pages.Add(new Page(type, routes, routeLocation, layout, allowAnonymous, excluded));
+                state.Pages.Add(new Page(type, routes, routeLocation, layout, allowAnonymous, excluded, ownRenderMode));
             }
 
             if (types.LayoutBase is not null && DerivesFrom(type, types.LayoutBase))
@@ -300,6 +312,16 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         if (types.ErrorBoundary is null)
         {
             return;
+        }
+
+        foreach (var page in state.Pages)
+        {
+            if (page.OwnRenderMode && !state.TypesWithErrorBoundary.Contains(page.Type.OriginalDefinition)
+                && !IsSuppressed(page.Type, InteractivePageWithoutBoundary.Id))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(
+                    InteractivePageWithoutBoundary, page.Location ?? page.Type.Locations.FirstOrDefault() ?? Location.None, page.Type.Name));
+            }
         }
 
         foreach (var layout in state.Layouts)
@@ -427,6 +449,7 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         public INamedTypeSymbol? ExcludeFromInteractiveRouting { get; } = compilation.GetTypeByMetadataName("Microsoft.AspNetCore.Components.ExcludeFromInteractiveRoutingAttribute");
         public INamedTypeSymbol? ReconnectModal { get; } = compilation.GetTypeByMetadataName("Devity.Blazor.DevityReconnectModal");
         public INamedTypeSymbol? ErrorBoundary { get; } = compilation.GetTypeByMetadataName("Devity.Blazor.DevityErrorBoundary");
+        public INamedTypeSymbol? RenderModeAttribute { get; } = compilation.GetTypeByMetadataName("Microsoft.AspNetCore.Components.RenderModeAttribute");
     }
 
     private readonly struct PathSetting(bool known, string? path)
@@ -436,7 +459,7 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         public string? Path { get; } = path;
     }
 
-    private sealed class Page(INamedTypeSymbol type, List<string> routes, Location? location, INamedTypeSymbol? layout, bool allowAnonymous, bool excluded)
+    private sealed class Page(INamedTypeSymbol type, List<string> routes, Location? location, INamedTypeSymbol? layout, bool allowAnonymous, bool excluded, bool ownRenderMode)
     {
         public INamedTypeSymbol Type { get; } = type;
         public Location? Location { get; } = location;
@@ -444,6 +467,7 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         public INamedTypeSymbol? Layout { get; } = layout;
         public bool AllowAnonymous { get; } = allowAnonymous;
         public bool ExcludedFromInteractiveRouting { get; } = excluded;
+        public bool OwnRenderMode { get; } = ownRenderMode;
     }
 
     private sealed class State
