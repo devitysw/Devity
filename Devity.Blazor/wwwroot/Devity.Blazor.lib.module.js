@@ -1,7 +1,9 @@
 // Devity.Blazor's JS initializer (loaded by blazor.web.js for every app that references the package).
 //
-// It drives <DevityReconnectModal>, and does nothing on a page without it, so an app that updates Devity.Blazor
-// without adding the component (ChurchApp's TV pages keep their own script) sees no change.
+// It drives <DevityReconnectModal>, and does nothing on a page without it. It is still loaded on every page,
+// though: blazor.web.js imports each package's *.lib.module.js before it starts, and does not start at all if an
+// import fails. An app that ships its own build of blazor.web.js without dynamic import() (ChurchApp's copy for old
+// TVs) must let that import resolve to nothing, or Blazor never starts.
 //
 // Built for blue/green deploys, where every deploy drops every circuit:
 //   - nothing shows for the first ~2 s ("quiet"): most deploy reconnects finish in that time;
