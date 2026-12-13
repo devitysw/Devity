@@ -3,14 +3,17 @@
 
 @*
     Devity owns the behaviour, the app keeps its look: this renders the dialog the framework needs
-    (id="components-reconnect-modal") and the script in wwwroot/Devity.Blazor.lib.module.js drives it. No CSS ships.
+    (id="components-reconnect-modal") and the script in wwwroot/Devity.Blazor.lib.module.js drives it. No CSS ships,
+    except outline: none. showModal() focuses the dialog itself (nothing inside can take focus), and browsers then draw
+    their focus ring around it, black on desktop and orange on Android, around something nobody can click.
 *@
 <dialog id="components-reconnect-modal"
         class="devity-reconnect @Class"
         data-state="@DevityReconnectState.Connected"
         data-quiet-ms="@QuietMilliseconds"
         data-nosnippet
-        aria-live="polite">
+        aria-live="polite"
+        style="outline: none">
     @if (ChildContent is not null)
     {
         @ChildContent(Texts)

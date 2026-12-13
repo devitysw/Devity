@@ -515,7 +515,8 @@ Parameters:
 ### Reconnecting: `DevityReconnectModal`
 
 Built for blue/green deploys, where every deploy drops every circuit. Devity owns the behaviour; the app keeps its
-look (no CSS ships). Put it in `App.razor` in place of the template's `ReconnectModal`:
+look (no CSS ships, except `outline: none` on the dialog: it takes focus when it opens, and nothing in it can be
+clicked). Put it in `App.razor` in place of the template's `ReconnectModal`:
 
 ```razor
 <DevityReconnectModal Context="text">
@@ -538,6 +539,11 @@ It renders the `<dialog id="components-reconnect-modal" class="devity-reconnect"
 `data-devity-reconnect-for="…"` (space-separated states) are hidden in the other states. The circuit is gone while
 these apply, so they are set by Devity.Blazor's JS initializer, not by rendering; that initializer does nothing on a
 page without the component. Texts come in Slovak and English; `ReconnectingText` etc. replace them.
+
+The initializer is still loaded on every page of an app that references Devity.Blazor: `blazor.web.js` imports each
+package's `*.lib.module.js` before it starts, and does not start at all if an import fails. An app that ships its own
+build of `blazor.web.js` without dynamic `import()` (ChurchApp's copy for old TVs) has to let that import resolve to
+nothing, or Blazor never starts there.
 
 The dialog itself is rendered by Devity, so style it from a global stylesheet (`#components-reconnect-modal`),
 not from a scoped `.razor.css`.
