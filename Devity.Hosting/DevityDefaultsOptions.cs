@@ -122,7 +122,8 @@ public sealed class DevitySecurityHeadersOptions
 
     public string? PermissionsPolicy { get; set; } = "camera=(), microphone=(), geolocation=(), payment=()";
 
-    /// <summary><c>null</c> for an app that is meant to be framed (Compex).</summary>
+    /// <summary><c>null</c> for an app that is meant to be framed (Compex). Devity is then the only source of this
+    /// header: antiforgery's own X-Frame-Options (on every page with a form) is switched off.</summary>
     public string? FrameOptions { get; set; } = "SAMEORIGIN";
 
     /// <summary>None by default: a CSP is per app. When set, it replaces any Content-Security-Policy already on the

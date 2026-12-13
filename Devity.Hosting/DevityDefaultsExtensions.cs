@@ -105,6 +105,14 @@ public static class DevityDefaultsExtensions
             AddCookies(services, environment, options);
         }
 
+        if (options.SecurityHeaders.Enabled)
+        {
+            // Devity sends X-Frame-Options itself (SecurityHeaders.FrameOptions), so antiforgery must not: it adds
+            // SAMEORIGIN to every page with a form, which an app meant to be framed (FrameOptions = null) or one
+            // that asked for DENY would otherwise get anyway.
+            services.Configure<AntiforgeryOptions>(antiforgery => antiforgery.SuppressXFrameOptionsHeader = true);
+        }
+
         if (options.Cultures is { Count: > 0 } cultures)
         {
             services.AddLocalization();

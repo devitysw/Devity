@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Antiforgery;
 using Devity.Hosting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -111,6 +112,26 @@ public class DevityDefaultsTest
         var response = await app.GetTestClient().GetAsync("/");
 
         Assert.That(response.Headers.Contains("X-Frame-Options"), Is.False);
+    }
+
+    [TestCase(null, null, TestName = "FrameOptions: off, also on a page with a form")]
+    [TestCase("DENY", "DENY", TestName = "FrameOptions: DENY, not antiforgery's SAMEORIGIN, on a page with a form")]
+    public async Task FrameOptions_AreDevitysAlone_OnPagesWithAForm(string? frameOptions, string? expected)
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.Services.AddAntiforgery();
+        builder.AddDevityDefaults(o => o.SecurityHeaders.FrameOptions = frameOptions);
+        await using var app = await StartAsync(builder, app => app.MapGet("/form", (HttpContext context, IAntiforgery antiforgery) =>
+        {
+            // What a page with a form does: antiforgery adds X-Frame-Options: SAMEORIGIN unless told not to.
+            antiforgery.GetAndStoreTokens(context);
+            return "form";
+        }));
+
+        var response = await app.GetTestClient().GetAsync("/form");
+
+        Assert.That(response.Headers.TryGetValues("X-Frame-Options", out var values) ? values : [],
+            Is.EqualTo(expected is null ? Array.Empty<string>() : new[] { expected }));
     }
 
     [Test]
