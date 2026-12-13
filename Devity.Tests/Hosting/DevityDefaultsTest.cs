@@ -246,6 +246,55 @@ public class DevityDefaultsTest
     }
 
     [Test]
+    public void ParseContainerNetworks_RootlessPodmanBridge_IsTheBridgeNetwork()
+    {
+        // Crawly's container on trixx: nginx's requests arrive from 10.89.0.3 (rootlessport), not the gateway.
+        const string route = """
+            Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT
+            eth0	00000000	0100590A	0003	0	0	0	00000000	0	0	0
+            eth0	0000590A	00000000	0001	0	0	0	00FFFFFF	0	0	0
+            """;
+
+        var networks = DevityForwardedHeaders.ParseContainerNetworks(route);
+
+        Assert.That(networks.Select(n => n.ToString()), Is.EqualTo(new[] { "10.89.0.0/24" }));
+        Assert.That(networks[0].Contains(IPAddress.Parse("10.89.0.3")), Is.True);
+        Assert.That(networks[0].Contains(IPAddress.Parse("10.89.0.1")), Is.True);
+    }
+
+    [Test]
+    public void ParseContainerNetworks_DockerBridge_IsTheBridgeNetwork()
+    {
+        const string route = """
+            Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT
+            eth0	00000000	010011AC	0003	0	0	0	00000000	0	0	0
+            eth0	000011AC	00000000	0001	0	0	0	0000FFFF	0	0	0
+            """;
+
+        Assert.That(DevityForwardedHeaders.ParseContainerNetworks(route).Select(n => n.ToString()),
+            Is.EqualTo(new[] { "172.17.0.0/16" }));
+    }
+
+    [Test]
+    public void ParseContainerNetworks_OnlyTheDefaultRoutesInterface_AndNoDefaultRouteMeansNone()
+    {
+        // A second network (eth1) is another app's; a /1 route is not a container network.
+        const string route = """
+            Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT
+            eth0	00000000	0100590A	0003	0	0	0	00000000	0	0	0
+            eth0	0000590A	00000000	0001	0	0	0	00FFFFFF	0	0	0
+            eth0	00000080	00000000	0001	0	0	0	00000080	0	0	0
+            eth1	00005A0A	00000000	0001	0	0	0	00FFFFFF	0	0	0
+            """;
+
+        Assert.That(DevityForwardedHeaders.ParseContainerNetworks(route).Select(n => n.ToString()),
+            Is.EqualTo(new[] { "10.89.0.0/24" }));
+        Assert.That(DevityForwardedHeaders.ParseContainerNetworks(
+            "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\n"
+            + "eth0\t0000590A\t00000000\t0001\t0\t0\t0\t00FFFFFF\n"), Is.Empty);
+    }
+
+    [Test]
     public void DataProtection_WithoutSharedKeys_FailsOutsideDevelopment()
     {
         var builder = NewBuilder(Environments.Production);

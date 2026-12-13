@@ -12,9 +12,9 @@ namespace Devity.Hosting;
 
 /// <summary>
 /// Which proxies' X-Forwarded-For and X-Forwarded-Proto to trust. In order: loopback and the Unix socket (the
-/// framework's default; covers the apps Fleet runs on the VPS behind nginx); inside a container, the container
-/// network's default gateway (rootless Podman or Docker: the host's nginx reaches a published port through it);
-/// and the networks in <c>Devity:ForwardedHeaders:KnownNetworks</c> or <see cref="DevityForwardedHeadersOptions"/>.
+/// framework's default; covers the apps Fleet runs on the VPS behind nginx); inside a container, the container's
+/// own network (the host's nginx reaches a published port through it: from the gateway under Docker, from the
+/// rootless network namespace's own address on the bridge under rootless Podman); and the networks in <c>Devity:ForwardedHeaders:KnownNetworks</c> or <see cref="DevityForwardedHeadersOptions"/>.
 /// </summary>
 public static class DevityForwardedHeaders
 {
@@ -38,10 +38,21 @@ public static class DevityForwardedHeaders
 
         trusted.AddRange(proxies.Select(proxy => proxy.ToString()));
 
-        if (options.TrustContainerGateway && IsInContainer() && ReadDefaultGateway() is { } gateway)
+        if (options.TrustContainerNetwork && IsInContainer() && ReadProcNetRoute() is { } route)
         {
-            proxies.Add(gateway);
-            trusted.Add($"{gateway} (container gateway)");
+            var containerNetworks = ParseContainerNetworks(route);
+            foreach (var network in containerNetworks)
+            {
+                networks.Add(network);
+                trusted.Add($"{network} (container network)");
+            }
+
+            // No connected route to read the network from: at least the gateway, as before.
+            if (containerNetworks.Count == 0 && ParseDefaultGateway(route) is { } gateway)
+            {
+                proxies.Add(gateway);
+                trusted.Add($"{gateway} (container gateway)");
+            }
         }
 
         services.Configure<ForwardedHeadersOptions>(forwarded =>
@@ -88,11 +99,11 @@ public static class DevityForwardedHeaders
         || File.Exists("/run/.containerenv")
         || File.Exists("/.dockerenv");
 
-    private static IPAddress? ReadDefaultGateway()
+    private static string? ReadProcNetRoute()
     {
         try
         {
-            return File.Exists("/proc/net/route") ? ParseDefaultGateway(File.ReadAllText("/proc/net/route")) : null;
+            return File.Exists("/proc/net/route") ? File.ReadAllText("/proc/net/route") : null;
         }
         catch (IOException)
         {
@@ -106,26 +117,69 @@ public static class DevityForwardedHeaders
 
     /// <summary>The default route's gateway from the text of <c>/proc/net/route</c>, whose addresses are
     /// little-endian hex.</summary>
-    public static IPAddress? ParseDefaultGateway(string procNetRoute)
+    public static IPAddress? ParseDefaultGateway(string procNetRoute) =>
+        ReadRoutes(procNetRoute).Where(r => r.Destination == 0 && r.Gateway != 0)
+            .Select(r => ToAddress(r.Gateway)).FirstOrDefault();
+
+    /// <summary>
+    /// The networks the container is directly connected to on the default route's interface, from the text of
+    /// <c>/proc/net/route</c>: its own bridge network, e.g. 10.89.0.0/24. Only the host's own plumbing (the gateway,
+    /// rootless Podman's port relay) and the containers on that network can send from it.
+    /// </summary>
+    public static IReadOnlyList<IPNetwork> ParseContainerNetworks(string procNetRoute)
+    {
+        var routes = ReadRoutes(procNetRoute).ToList();
+        var defaultInterface = routes.FirstOrDefault(r => r.Destination == 0 && r.Gateway != 0).Interface;
+        if (defaultInterface is null)
+        {
+            return [];
+        }
+
+        var networks = new List<IPNetwork>();
+        foreach (var route in routes)
+        {
+            if (route.Interface != defaultInterface || route.Destination == 0 || route.Gateway != 0
+                || PrefixLength(route.Mask) is not { } prefix || prefix < 8)
+            {
+                continue;
+            }
+
+            var network = new IPNetwork(ToAddress(route.Destination), prefix);
+            if (!networks.Contains(network))
+            {
+                networks.Add(network);
+            }
+        }
+
+        return networks;
+    }
+
+    private static IEnumerable<(string Interface, uint Destination, uint Gateway, uint Mask)> ReadRoutes(string procNetRoute)
     {
         foreach (var line in procNetRoute.Split('\n').Skip(1))
         {
             var columns = line.Split(['\t', ' '], StringSplitOptions.RemoveEmptyEntries);
-            if (columns.Length < 3 || columns[1] != "00000000")
+            if (columns.Length < 8
+                || !uint.TryParse(columns[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var destination)
+                || !uint.TryParse(columns[2], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var gateway)
+                || !uint.TryParse(columns[7], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var mask))
             {
                 continue;
             }
 
-            if (!uint.TryParse(columns[2], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var value)
-                || value == 0)
-            {
-                continue;
-            }
-
-            return new IPAddress([(byte)value, (byte)(value >> 8), (byte)(value >> 16), (byte)(value >> 24)]);
+            yield return (columns[0], destination, gateway, mask);
         }
+    }
 
-        return null;
+    private static IPAddress ToAddress(uint value) =>
+        new([(byte)value, (byte)(value >> 8), (byte)(value >> 16), (byte)(value >> 24)]);
+
+    /// <summary>The prefix length of a little-endian hex mask, or null when its bits are not contiguous.</summary>
+    private static int? PrefixLength(uint littleEndianMask)
+    {
+        var mask = System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(littleEndianMask);
+        var prefix = System.Numerics.BitOperations.PopCount(mask);
+        return prefix == 0 || mask == uint.MaxValue << (32 - prefix) ? prefix : null;
     }
 }
 

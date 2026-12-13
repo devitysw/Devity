@@ -42,7 +42,7 @@ to `o.DataProtectionKeysPath`).
 |---|---|---|---|
 | Nexlo | on | `AddNexloExceptionReporting` from the `Nexlo:Client` section, else `Nexlo`; host `https://nexlo.devity.sk`, version from the entry assembly. Off, with a log line, when there is no ApiKey. | `o.Nexlo`, `o.ConfigureNexlo` |
 | Health | on | `LiveInstance`, `OwnServer`, `/healthz` with the database check, and outside Development unhealthy while the error or not-found page is missing or needs sign-in. | `o.HealthChecks` |
-| Forwarded headers | on | X-Forwarded-For/-Proto from loopback and the Unix socket; inside a container also the network's default gateway; plus `Devity:ForwardedHeaders:KnownNetworks`. Logs whom it trusts, warns once about X-Forwarded-For from anyone else. | `o.ForwardedHeaders` |
+| Forwarded headers | on | X-Forwarded-For/-Proto from loopback and the Unix socket; inside a container also the container's own network (Docker's gateway and rootless Podman's port relay are on it; off with `TrustContainerNetwork = false` on the host's network, e.g. `Network=pasta`); plus `Devity:ForwardedHeaders:KnownNetworks`. Logs whom it trusts, warns once about X-Forwarded-For from anyone else. | `o.ForwardedHeaders` |
 | Data Protection | on | `SetApplicationName` + keys in the database (`IDataProtectionKeyContext`) or `o.DataProtectionKeysPath`. Outside Development, startup fails when keys would stay per process. | `o.DataProtection` |
 | Error pages | on | Outside Development `UseExceptionHandler("/Error")`; `/not-found` re-executed for bodiless 4xx/5xx, except under `o.ApiPathPrefixes` (default `/api`). | `o.ErrorPath`, `o.NotFoundPath` |
 | HSTS | on | Outside Development, independent of the error page. | `o.Hsts` |
@@ -137,7 +137,7 @@ sent) is what would cause the duplicate. Give every job its own name, the same i
 `503 Unhealthy`, anonymous and without rate limiting. It checks the database only, never e-mail or other
 outside services, so an outage of those does not block a deploy. It answers only callers on the same machine
 and gives everyone else a 404: the Unix socket, loopback (nginx on the host, after forwarded headers), or a trusted
-proxy that forwards no one (the host checking a container through its gateway). Fleet's nginx also answers it on
+proxy that forwards no one (the host checking a container through its published port). Fleet's nginx also answers it on
 localhost only, but its rule matches the exact path, and routing ignores case.
 
 With `AddDevityDefaults` it also checks the app's setup (`devity-setup`): the error and not-found pages must be
