@@ -98,9 +98,20 @@ public sealed class DevityForwardedHeadersOptions
     /// <summary>Trust any address. Only behind something that cannot be bypassed.</summary>
     public bool TrustAllProxies { get; set; }
 
-    /// <summary>Inside a container, trust the container network's default gateway: under rootless Podman or Docker
-    /// the host's nginx reaches a published port through it, and nothing outside the host can be the gateway.</summary>
-    public bool TrustContainerGateway { get; set; } = true;
+    /// <summary>Inside a container, trust the container's own network (read from <c>/proc/net/route</c>): the host's
+    /// nginx reaches a published port from it, through the gateway under Docker, through the rootless network
+    /// namespace's own address on the bridge under rootless Podman. Nothing outside the host is on it. Switch it off
+    /// for a container on the host's network (Podman's <c>Network=pasta</c> or host networking), where it would be
+    /// the host's LAN.</summary>
+    public bool TrustContainerNetwork { get; set; } = true;
+
+    /// <summary>The name this had before 2028.0.4, when only the gateway was trusted.</summary>
+    [Obsolete("Use TrustContainerNetwork: the container's whole network is trusted, not only its gateway.")]
+    public bool TrustContainerGateway
+    {
+        get => TrustContainerNetwork;
+        set => TrustContainerNetwork = value;
+    }
 
     /// <summary>More trusted networks, e.g. "10.89.0.0/24". Also read from <c>Devity:ForwardedHeaders:KnownNetworks</c>
     /// (a comma-separated string or a list).</summary>
