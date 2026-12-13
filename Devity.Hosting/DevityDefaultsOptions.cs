@@ -50,6 +50,16 @@ public sealed class DevityDefaultsOptions
     /// exception handling (<see cref="ErrorPath"/> = <c>null</c>) keeps it.</summary>
     public bool Hsts { get; set; } = true;
 
+    /// <summary>
+    /// Redirects plain http to https, but only when the app itself can serve https: Kestrel has an https endpoint, or
+    /// an https port is configured (<c>https_port</c>, <c>HTTPS_PORT</c>, <c>HttpsRedirectionOptions.HttpsPort</c>).
+    /// Behind a proxy that ends TLS (nginx), requests arrive as https through the forwarded headers and the proxy
+    /// redirects plain http itself, so nothing is redirected, and the framework's "Failed to determine the https port
+    /// for redirect" warning is not logged. /healthz is never redirected, so a local check over http still gets an
+    /// answer. Replaces the app's own <c>UseHttpsRedirection()</c>.
+    /// </summary>
+    public bool HttpsRedirection { get; set; } = true;
+
     /// <summary>The page re-executed for 4xx/5xx responses without a body. <c>null</c>: no status code pages.</summary>
     public string? NotFoundPath { get; set; } = "/not-found";
 

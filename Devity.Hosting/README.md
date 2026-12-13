@@ -46,6 +46,7 @@ to `o.DataProtectionKeysPath`).
 | Data Protection | on | `SetApplicationName` + keys in the database (`IDataProtectionKeyContext`) or `o.DataProtectionKeysPath`. Outside Development, startup fails when keys would stay per process. | `o.DataProtection` |
 | Error pages | on | Outside Development `UseExceptionHandler("/Error")`; `/not-found` re-executed for bodiless 4xx/5xx, except under `o.ApiPathPrefixes` (default `/api`). | `o.ErrorPath`, `o.NotFoundPath` |
 | HSTS | on | Outside Development, independent of the error page. | `o.Hsts` |
+| HTTPS redirect | on | `UseHttpsRedirection` only when the app serves https itself (an https endpoint or `https_port`); behind nginx, which ends TLS and redirects itself, nothing, and no "failed to determine the https port" warning. Never for `/healthz`. Drop the app's own `UseHttpsRedirection()` (warning DEVITY006). | `o.HttpsRedirection` |
 | Cookies | on | Auth cookies HttpOnly, SameSite=Lax, Secure (SameAsRequest in Development). `o.CookiePrefix` names them `<prefix>.Auth`/`.External`/`.Antiforgery`. The antiforgery cookie keeps the framework's Secure setting. | `o.Cookies` |
 | Localization | off | Set `o.Cultures` (first = default), `o.CultureCookieName`. | |
 | Blazor | on | `DetailedErrors` in Development only. | `o.Blazor` |

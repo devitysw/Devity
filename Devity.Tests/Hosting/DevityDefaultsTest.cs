@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Devity.Tests.Hosting;
@@ -24,6 +25,40 @@ public class DevityDefaultsTest
     }
 
     private sealed class PlainContext(DbContextOptions<PlainContext> options) : DbContext(options);
+
+    private sealed class ListLoggerProvider : ILoggerProvider, ILogger
+    {
+        private readonly List<string> messages = [];
+
+        public string[] Messages
+        {
+            get
+            {
+                lock (messages)
+                {
+                    return [.. messages];
+                }
+            }
+        }
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            lock (messages)
+            {
+                messages.Add(formatter(state, exception));
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+    }
 
     private static WebApplicationBuilder NewBuilder(string environment, Dictionary<string, string?>? settings = null)
     {
@@ -175,6 +210,66 @@ public class DevityDefaultsTest
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.InternalServerError));
         Assert.That(await response.Content.ReadAsStringAsync(), Is.EqualTo("the app's error page"));
+    }
+
+    [Test]
+    public async Task HttpsRedirection_WithoutAnHttpsPort_LeavesPlainHttpAlone_AndLogsNothing()
+    {
+        // Behind nginx: the container listens on http only, nginx ends TLS and redirects plain http itself.
+        var builder = NewBuilder(Environments.Production);
+        var logs = new ListLoggerProvider();
+        builder.Logging.AddProvider(logs);
+        builder.AddDevityDefaults(o => (o.ErrorPath, o.NotFoundPath, o.HealthChecks, o.DataProtection) = (null, null, false, false));
+        await using var app = await StartAsync(builder, app => app.MapGet("/", () => "hi"));
+
+        var response = await app.GetTestClient().GetAsync("/");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(logs.Messages, Has.None.Contains("https port"));
+    }
+
+    [TestCase("https_port")]
+    [TestCase("HTTPS_PORT")]
+    public async Task HttpsRedirection_WithAnHttpsPort_RedirectsPlainHttp_ButNotHealthz(string key)
+    {
+        var builder = NewBuilder(Environments.Production, new() { [key] = "8443" });
+        builder.AddDevityDefaults(o => (o.ErrorPath, o.NotFoundPath, o.DataProtection) = (null, null, false));
+        await using var app = await StartAsync(builder, app => app.MapGet("/", () => "hi"));
+
+        var page = await app.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Scheme = "http";
+            c.Request.Host = new HostString("example.test");
+            c.Request.Path = "/";
+        });
+        var health = await app.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Scheme = "http";
+            c.Request.Path = "/healthz";
+            c.Connection.RemoteIpAddress = IPAddress.Loopback;
+        });
+        var secure = await app.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Scheme = "https";
+            c.Request.Path = "/";
+        });
+
+        Assert.That(page.Response.StatusCode, Is.EqualTo(StatusCodes.Status307TemporaryRedirect));
+        Assert.That(page.Response.Headers.Location.ToString(), Is.EqualTo("https://example.test:8443/"));
+        Assert.That(health.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
+        Assert.That(secure.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
+    }
+
+    [Test]
+    public async Task HttpsRedirection_Off_RedirectsNothing()
+    {
+        var builder = NewBuilder(Environments.Production, new() { ["https_port"] = "8443" });
+        builder.AddDevityDefaults(o => (o.ErrorPath, o.NotFoundPath, o.HttpsRedirection, o.DataProtection) = (null, null, false, false));
+        await using var app = await StartAsync(builder, app => app.MapGet("/", () => "hi"));
+
+        var response = await app.GetTestClient().GetAsync("http://example.test/");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     [Test]
