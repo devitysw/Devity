@@ -57,8 +57,15 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true, helpLinkUri: HelpLink,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    public static readonly DiagnosticDescriptor OwnHttpsRedirection = new(
+        "DEVITY006",
+        "Leave the https redirect to UseDevityDefaults",
+        "UseDevityDefaults redirects to https when the app serves https itself; behind nginx, which redirects itself, this call only logs \"Failed to determine the https port for redirect\". Remove it, or set HttpsRedirection = false in AddDevityDefaults to keep your own.",
+        Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, helpLinkUri: HelpLink,
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(MissingDefaults, ErrorPage, NotFoundPage, MissingReconnectModal, MissingErrorBoundary);
+        ImmutableArray.Create(MissingDefaults, ErrorPage, NotFoundPage, MissingReconnectModal, MissingErrorBoundary, OwnHttpsRedirection);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -116,6 +123,17 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        if (method.Name == "UseHttpsRedirection"
+            && method.ContainingType?.ToDisplayString() == "Microsoft.AspNetCore.Builder.HttpsPolicyBuilderExtensions")
+        {
+            lock (state)
+            {
+                state.OwnHttpsRedirections.Add(invocation.Syntax.GetLocation());
+            }
+
+            return;
+        }
+
         // What Razor emits for <Component>: builder.OpenComponent<Component>(sequence).
         if (method.Name != "OpenComponent" || method.TypeArguments.Length != 1 || !types.Blazor)
         {
@@ -147,6 +165,17 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         }
 
         var value = assignment.Value.ConstantValue;
+        if (property.Property.Name == "HttpsRedirection")
+        {
+            lock (state)
+            {
+                // Off on purpose, or set from something that is not a constant: the app's own redirect is its choice.
+                state.HttpsRedirectionOff |= !(value.HasValue && value.Value is true);
+            }
+
+            return;
+        }
+
         var path = value.HasValue ? new PathSetting(known: true, value.Value as string) : PathSetting.Unknown;
         lock (state)
         {
@@ -244,6 +273,14 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         if (missing.Count > 0)
         {
             context.ReportDiagnostic(Diagnostic.Create(MissingDefaults, entryPoint ?? Location.None, string.Join(" or ", missing)));
+        }
+
+        if (state.UseCalled && !state.HttpsRedirectionOff)
+        {
+            foreach (var location in state.OwnHttpsRedirections)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(OwnHttpsRedirection, location));
+            }
         }
 
         if (!types.Blazor)
@@ -415,6 +452,8 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         public bool UseCalled;
         public Location? AddLocation;
         public bool ReconnectModalUsed;
+        public bool HttpsRedirectionOff;
+        public readonly List<Location> OwnHttpsRedirections = [];
         public PathSetting ErrorPath = new(true, "/Error");
         public PathSetting NotFoundPath = new(true, "/not-found");
         public readonly List<Page> Pages = [];

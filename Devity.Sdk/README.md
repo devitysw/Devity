@@ -58,12 +58,13 @@ no CI minutes:
 | DEVITY003 | the same for the not-found path (`/not-found`, or `o.NotFoundPath`) |
 | DEVITY004 | render `<DevityReconnectModal>` (in `App.razor`) |
 | DEVITY005 | wrap `@Body` in `<DevityErrorBoundary>` in every layout used by interactive pages: a layout used only by pages with `[ExcludeFromInteractiveRouting]` needs none |
+| DEVITY006 (warning) | not call `app.UseHttpsRedirection()` itself: `UseDevityDefaults` redirects when the app serves https, and behind nginx the call only logs "Failed to determine the https port". `o.HttpsRedirection = false` keeps the app's own |
 
 The Blazor rules (002-005) apply only with `DevityBlazor` on. Setting `o.ErrorPath` or `o.NotFoundPath` to `null`
 switches its page off and its check with it. The pages, the dialog's markup and the error template stay the app's
 own design; the checks only make sure they exist.
 
-They are errors. To switch one off, say why next to it: `<NoWarn>$(NoWarn);DEVITY005</NoWarn>` in the project, or
+DEVITY001-005 are errors. To switch one off, say why next to it: `<NoWarn>$(NoWarn);DEVITY005</NoWarn>` in the project, or
 `@attribute [System.Diagnostics.CodeAnalysis.SuppressMessage("Devity", "DEVITY005", Justification = "…")]` on one
 layout. `<DevityAppChecks>false</DevityAppChecks>` switches all of them off.
 

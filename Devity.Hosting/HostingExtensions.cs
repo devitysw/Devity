@@ -43,7 +43,7 @@ public static class HostingExtensions
     /// It checks the process and the database only, never e-mail or other outside services, so their outage
     /// does not block a deploy. It answers only callers on the same machine (a 404 for everyone else): the
     /// Unix socket, loopback (also nginx on this host, after forwarded headers), or a trusted proxy that forwards no
-    /// one, such as a container's gateway for a check from the host. nginx's own allow-list matches the exact path
+    /// one, such as the container network's port relay for a check from the host. nginx's own allow-list matches the exact path
     /// only, and routing ignores case, so /HEALTHZ would otherwise get through.
     /// </summary>
     public static IEndpointConventionBuilder MapDevityHealthChecks(this IEndpointRouteBuilder endpoints)

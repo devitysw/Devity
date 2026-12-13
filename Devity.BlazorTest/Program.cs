@@ -4,7 +4,7 @@ using Devity.Hosting;
 var builder = WebApplication.CreateBuilder(args);
 
 // Nexlo (when Nexlo:ApiKey is set), /healthz, forwarded headers, Data Protection, error and status code pages,
-// cookies, security headers, logging. A real app passes its DbContext: AddDevityDefaults<ApplicationDbContext>().
+// cookies, security headers, the https redirect, logging. A real app passes its DbContext: AddDevityDefaults<ApplicationDbContext>().
 builder.AddDevityDefaults(o => o.DataProtectionKeysPath = Path.Combine(Path.GetTempPath(), "Devity.BlazorTest-keys"));
 
 builder.Services.AddRazorComponents()
@@ -13,7 +13,6 @@ builder.Services.AddRazorComponents()
 var app = builder.Build();
 
 app.UseDevityDefaults();
-app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 

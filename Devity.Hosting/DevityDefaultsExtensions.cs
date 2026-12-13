@@ -7,7 +7,10 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -16,6 +19,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
+using Microsoft.Extensions.Options;
 using Nexlo.Client;
 
 namespace Devity.Hosting;
@@ -158,8 +162,8 @@ public static class DevityDefaultsExtensions
 
     /// <summary>
     /// The middleware every app starts its pipeline with, in this order: forwarded headers, security headers, the
-    /// exception handler and HSTS (outside Development), status code pages (outside the API paths), request
-    /// localization; and maps /healthz. Call it first, right after <c>Build()</c> and the migration.
+    /// exception handler and HSTS (outside Development), the https redirect (when the app serves https itself), status
+    /// code pages (outside the API paths), request localization; and maps /healthz. Call it first, right after <c>Build()</c> and the migration.
     /// </summary>
     public static WebApplication UseDevityDefaults(this WebApplication app)
     {
@@ -207,6 +211,11 @@ public static class DevityDefaultsExtensions
         if (options.Hsts && !app.Environment.IsDevelopment())
         {
             app.UseHsts();
+        }
+
+        if (options.HttpsRedirection)
+        {
+            UseHttpsRedirectionWhenServed(app);
         }
 
         if (options.NotFoundPath is { } notFoundPath)
@@ -267,6 +276,38 @@ public static class DevityDefaultsExtensions
 
         await using var scope = app.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<TContext>().Database.MigrateAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The framework's redirect, run only when it can find an https port: otherwise it does nothing but log a
+    /// warning on the first plain-http request. The server's addresses are known once it listens, so this is decided
+    /// on the first request.
+    /// </summary>
+    private static void UseHttpsRedirectionWhenServed(WebApplication app)
+    {
+        var servesHttps = new Lazy<bool>(() => ServesHttps(app.Services, app.Configuration));
+        var healthPath = new PathString(HostingExtensions.HealthPath);
+        app.UseWhen(
+            context => !context.Request.IsHttps
+                && !context.Request.Path.StartsWithSegments(healthPath, StringComparison.OrdinalIgnoreCase)
+                && servesHttps.Value,
+            branch => branch.UseHttpsRedirection());
+    }
+
+    internal static bool ServesHttps(IServiceProvider services, IConfiguration configuration)
+    {
+        if (services.GetService<IOptions<HttpsRedirectionOptions>>()?.Value.HttpsPort is not null
+            || HasPort(configuration["HTTPS_PORT"])
+            || HasPort(configuration["ANCM_HTTPS_PORT"])
+            || HasPort(configuration["https_port"]))
+        {
+            return true;
+        }
+
+        var addresses = services.GetService<IServer>()?.Features.Get<IServerAddressesFeature>()?.Addresses;
+        return addresses?.Any(address => address.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) == true;
+
+        static bool HasPort(string? value) => int.TryParse(value, out var port) && port > 0;
     }
 
     internal static bool IsApiPath(PathString path, IReadOnlyList<PathString> apiPrefixes)

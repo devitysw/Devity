@@ -202,6 +202,22 @@ public class DevityAppAnalyzerTest
     }
 
     [Test]
+    public async Task TheAppsOwnHttpsRedirection_IsDevity006_AWarning_UnlessDevitysIsOff()
+    {
+        var own = Program.Replace("app.Run();",
+            "Microsoft.AspNetCore.Builder.HttpsPolicyBuilderExtensions.UseHttpsRedirection(app);\napp.Run();");
+
+        var diagnostics = await AnalyzeAsync(own);
+        Assert.That(Ids(diagnostics), Is.EqualTo(new[] { "DEVITY006" }));
+        Assert.That(diagnostics[0].Severity, Is.EqualTo(DiagnosticSeverity.Warning));
+        Assert.That(diagnostics[0].Location.GetLineSpan().Path, Is.EqualTo("Program.cs"));
+
+        Assert.That(await AnalyzeAsync(own.Replace("/*OPTIONS*/", ", o => o.HttpsRedirection = false")), Is.Empty);
+        Assert.That(Ids(await AnalyzeAsync(own.Replace("/*OPTIONS*/", ", o => o.HttpsRedirection = true"))),
+            Is.EqualTo(new[] { "DEVITY006" }));
+    }
+
+    [Test]
     public async Task WithoutBlazor_OnlyTheDefaultsAreChecked()
     {
         var components = Components.Replace("/*MODAL*/", "//").Replace("/*BOUNDARY*/", "//")
