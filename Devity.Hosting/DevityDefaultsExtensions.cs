@@ -262,20 +262,58 @@ public static class DevityDefaultsExtensions
     }
 
     /// <summary>Applies pending migrations of <typeparamref name="TContext"/> (through
-    /// <see cref="IDbContextFactory{TContext}"/> when registered), so seeders can run after it.</summary>
+    /// <see cref="IDbContextFactory{TContext}"/> when registered, else the context itself), so seeders can run after
+    /// it. Both are resolved in a scope, so a factory registered as scoped works too (Development validates scopes and
+    /// would refuse one from the root provider). For SQLite it first creates the database file's folder.</summary>
     public static async Task MigrateDatabaseAsync<TContext>(this IHost app, CancellationToken cancellationToken = default)
         where TContext : DbContext
     {
-        var factory = app.Services.GetService<IDbContextFactory<TContext>>();
-        if (factory is not null)
+        await using var scope = app.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var factory = services.GetService<IDbContextFactory<TContext>>();
+        await using var db = factory is not null
+            ? await factory.CreateDbContextAsync(cancellationToken)
+            : null;
+        var database = (db ?? services.GetRequiredService<TContext>()).Database;
+
+        if (SqliteFolder(database.ProviderName, database.GetConnectionString()) is { } folder)
         {
-            await using var db = await factory.CreateDbContextAsync(cancellationToken);
-            await db.Database.MigrateAsync(cancellationToken);
-            return;
+            Directory.CreateDirectory(folder);
         }
 
-        await using var scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<TContext>().Database.MigrateAsync(cancellationToken);
+        await database.MigrateAsync(cancellationToken);
+    }
+
+    /// <summary>The folder of a SQLite database file, which SQLite does not create itself: <c>null</c> for another
+    /// provider, an in-memory database or a <c>file:</c> URI.</summary>
+    internal static string? SqliteFolder(string? providerName, string? connectionString)
+    {
+        if (providerName != "Microsoft.EntityFrameworkCore.Sqlite" || string.IsNullOrEmpty(connectionString))
+        {
+            return null;
+        }
+
+        var builder = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = connectionString };
+        string? dataSource = null;
+        foreach (var key in new[] { "Data Source", "DataSource", "Filename" })
+        {
+            if (builder.TryGetValue(key, out var value) && value is string { Length: > 0 } text)
+            {
+                dataSource = text;
+                break;
+            }
+        }
+
+        if (dataSource is null
+            || dataSource == ":memory:"
+            || dataSource.StartsWith("file:", StringComparison.OrdinalIgnoreCase)
+            || (builder.TryGetValue("Mode", out var mode) && string.Equals(mode as string, "Memory", StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+
+        var folder = Path.GetDirectoryName(Path.GetFullPath(dataSource));
+        return string.IsNullOrEmpty(folder) ? null : folder;
     }
 
     /// <summary>

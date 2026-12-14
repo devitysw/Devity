@@ -35,6 +35,9 @@ app.UseDevityDefaults();                      // first in the pipeline
 // the app's own middleware and endpoints
 ```
 
+`MigrateDatabaseAsync` applies pending migrations through the app's `IDbContextFactory` (singleton or scoped) or
+else its context, and for SQLite creates the database file's folder first.
+
 `AddDevityDefaults()` without a DbContext is for apps without EF Core (no database check; Data Protection keys go
 to `o.DataProtectionKeysPath`).
 
