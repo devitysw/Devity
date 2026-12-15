@@ -437,6 +437,8 @@ public static class DevityDefaultsExtensions
         ["Logging:LogLevel:Default"] = "Information",
         ["Logging:LogLevel:Microsoft.AspNetCore"] = "Warning",
         ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "Warning",
+        // Four Information lines for every outgoing request (start, send, headers, end).
+        ["Logging:LogLevel:System.Net.Http.HttpClient"] = "Warning",
     };
 
     private static void ConfigureLogging(WebApplicationBuilder builder)
