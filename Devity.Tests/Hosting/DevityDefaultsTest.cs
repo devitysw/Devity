@@ -96,6 +96,7 @@ public class DevityDefaultsTest
             Assert.That(quietLogs.CreateLogger("Microsoft.AspNetCore.Routing").IsEnabled(LogLevel.Information), Is.False);
             Assert.That(quietLogs.CreateLogger("Microsoft.AspNetCore.Routing").IsEnabled(LogLevel.Warning), Is.True);
             Assert.That(quietLogs.CreateLogger("Microsoft.EntityFrameworkCore.Database.Command").IsEnabled(LogLevel.Information), Is.False);
+            Assert.That(quietLogs.CreateLogger("System.Net.Http.HttpClient.Nexlo.NuGet.ClientHandler").IsEnabled(LogLevel.Information), Is.False);
             Assert.That(quietLogs.CreateLogger("MyApp.Jobs").IsEnabled(LogLevel.Information), Is.True);
             Assert.That(quietLogs.CreateLogger("MyApp.Jobs").IsEnabled(LogLevel.Debug), Is.False);
             Assert.That(chattyApp.Services.GetRequiredService<ILoggerFactory>()
