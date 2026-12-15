@@ -77,13 +77,16 @@ mailpit
 
 To send through a real server in Development (to check how a message looks in Gmail, say), set
 `Email:Server` and its login, for example with `dotnet user-secrets`, never in the repository.
-Outside Development, `Email:Server` and `Email:SenderEmail` are required and startup fails without them.
+Outside Development every setting below is required and `Security` must be `true`. Startup fails with one
+error that names everything missing, rather than the first mail failing or going out without TLS. `SenderName` belongs in
+`appsettings.json`; the server, its login and the sender address come from the environment
+(`Email__Server`, `Email__SenderEmail`, ...), so the mailbox and the address it sends as change in one place.
 
 ```json
 {
   "Email": {
     "Server": "smtp.example.com",
-    "Port": 587,
+    "Port": 465,
     "SenderName": "My App",
     "SenderEmail": "noreply@example.com",
     "Account": "smtp-user",

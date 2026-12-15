@@ -88,35 +88,75 @@ public class AddDevityMailingTest
         });
     }
 
-    [Test]
-    public void Production_without_a_server_fails_at_startup()
+    private static Dictionary<string, string?> Production(params string[] without)
     {
-        var error = Assert.Throws<Exception>(() =>
-            Register("Production", new() { ["Email:SenderEmail"] = "app@example.com" })
-        );
-        Assert.That(error!.Message, Does.Contain("Email__Server"));
+        var settings = new Dictionary<string, string?>
+        {
+            ["Email:Server"] = "smtp.example.com",
+            ["Email:Port"] = "465",
+            ["Email:Security"] = "true",
+            ["Email:Account"] = "app@example.com",
+            ["Email:Password"] = "secret",
+            ["Email:SenderName"] = "My App",
+            ["Email:SenderEmail"] = "app@example.com",
+        };
+        foreach (var name in without)
+            settings.Remove($"Email:{name}");
+        return settings;
     }
 
     [Test]
-    public void Production_without_a_sender_fails_at_startup()
+    public void Production_with_every_setting_registers()
     {
-        var error = Assert.Throws<Exception>(() =>
-            Register("Production", new() { ["Email:Server"] = "smtp.example.com" })
-        );
-        Assert.That(error!.Message, Does.Contain("Email__SenderEmail"));
+        var options = Register("Production", Production());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(options.Server, Is.EqualTo("smtp.example.com"));
+            Assert.That(options.Port, Is.EqualTo(465));
+            Assert.That(options.Security, Is.True);
+            Assert.That(options.SenderName, Is.EqualTo("My App"));
+        });
+    }
+
+    [TestCase("Server")]
+    [TestCase("Port")]
+    [TestCase("Security")]
+    [TestCase("Account")]
+    [TestCase("Password")]
+    [TestCase("SenderName")]
+    [TestCase("SenderEmail")]
+    public void Production_without_a_setting_fails_at_startup(string name)
+    {
+        var error = Assert.Throws<Exception>(() => Register("Production", Production(name)));
+        Assert.That(error!.Message, Does.Contain($"Email__{name} is not set"));
     }
 
     [Test]
-    public void Production_with_a_server_and_a_sender_registers()
+    public void Production_names_everything_missing_at_once()
     {
-        var options = Register(
-            "Production",
-            new() { ["Email:Server"] = "smtp.example.com", ["Email:SenderEmail"] = "app@example.com" }
-        );
-        Assert.That(options.SenderEmail, Is.EqualTo("app@example.com"));
+        var error = Assert.Throws<Exception>(() => Register("Production", new()));
+        foreach (var name in ServiceCollectionExtensions.RequiredSettings)
+            Assert.That(error!.Message, Does.Contain($"Email__{name}"));
     }
 
     [Test]
-    public void Production_without_an_Email_section_fails_at_startup() =>
-        Assert.Throws<Exception>(() => Register("Production", new()));
+    public void Production_without_TLS_fails_at_startup()
+    {
+        var settings = Production();
+        settings["Email:Security"] = "false";
+
+        var error = Assert.Throws<Exception>(() => Register("Production", settings));
+        Assert.That(error!.Message, Does.Contain("Email__Security must be true"));
+    }
+
+    [Test]
+    public void Production_with_a_bad_port_fails_at_startup()
+    {
+        var settings = Production();
+        settings["Email:Port"] = "smtp";
+
+        var error = Assert.Throws<Exception>(() => Register("Production", settings));
+        Assert.That(error!.Message, Does.Contain("Email__Port is not a port number"));
+    }
 }

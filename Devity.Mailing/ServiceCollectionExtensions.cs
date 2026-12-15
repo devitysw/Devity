@@ -18,7 +18,9 @@ public static class ServiceCollectionExtensions
     /// <c>localhost:1025</c> (Mailpit, smtp4dev, ...) without TLS or a login, so a fresh clone sends
     /// mail without any credentials and nothing leaves the machine. Set <c>Email:Server</c> (for
     /// example <c>Email__Server</c> in the environment) to send through a real server instead.
-    /// Elsewhere <c>Email:Server</c> and <c>Email:SenderEmail</c> are required.
+    /// Elsewhere every setting is required (Server, Port, Security, Account, Password, SenderName,
+    /// SenderEmail) and Security must be true: startup fails, naming what is missing, rather than
+    /// the first mail failing or going out without TLS.
     /// </para>
     /// </summary>
     public static IServiceCollection AddDevityMailing<T>(
@@ -34,31 +36,14 @@ public static class ServiceCollectionExtensions
             StringComparison.OrdinalIgnoreCase
         );
 
-        if (!emailSection.Exists() && !isDevelopment)
-            throw new Exception(
-                "Missing Email section in the configuration (Email:Server, Email:Port, Email:SenderEmail, ...)."
-            );
+        if (!isDevelopment)
+            RequireProductionSettings(emailSection);
 
         var emailOptions =
             emailSection.Get<MailKitOptions>() ?? new MailKitOptions();
 
-        if (string.IsNullOrWhiteSpace(emailOptions.Server))
-        {
-            if (!isDevelopment)
-                throw new Exception(
-                    "Email:Server is not set. Outside Development it must name the SMTP server "
-                        + "(Email__Server in the environment)."
-                );
-
+        if (isDevelopment && string.IsNullOrWhiteSpace(emailOptions.Server))
             UseDevelopmentMailCatcher(emailOptions);
-        }
-        else if (!isDevelopment && string.IsNullOrWhiteSpace(emailOptions.SenderEmail))
-        {
-            throw new Exception(
-                "Email:SenderEmail is not set. Outside Development it must name the address mail is sent from "
-                    + "(Email__SenderEmail in the environment, next to Email__Account)."
-            );
-        }
 
         return services.AddDevityMailing<T>(emailOptions);
     }
@@ -69,6 +54,50 @@ public static class ServiceCollectionExtensions
     )
         where T : CommonMailService =>
         services.AddScoped<T>().AddMailKit(options => options.UseMailKit(mailKitOptions));
+
+    /// <summary>The <c>Email</c> settings required outside Development (<c>Email__Server</c>, ... in the environment).</summary>
+    public static readonly IReadOnlyList<string> RequiredSettings =
+    [
+        "Server",
+        "Port",
+        "Security",
+        "Account",
+        "Password",
+        "SenderName",
+        "SenderEmail",
+    ];
+
+    /// <summary>
+    /// Outside Development: every setting is set and Security is true. One error names everything
+    /// that is wrong, so a new server is configured in one go.
+    /// </summary>
+    internal static void RequireProductionSettings(IConfigurationSection email)
+    {
+        var problems = RequiredSettings
+            .Where(name => string.IsNullOrWhiteSpace(email[name]))
+            .Select(name => $"Email__{name} is not set")
+            .ToList();
+
+        if (
+            !string.IsNullOrWhiteSpace(email["Security"])
+            && !(bool.TryParse(email["Security"], out var security) && security)
+        )
+            problems.Add("Email__Security must be true: without TLS the password crosses the network in plain text");
+
+        if (
+            !string.IsNullOrWhiteSpace(email["Port"])
+            && !(int.TryParse(email["Port"], out var port) && port is > 0 and < 65536)
+        )
+            problems.Add("Email__Port is not a port number");
+
+        if (problems.Count > 0)
+            throw new Exception(
+                "Mail is not configured: "
+                    + string.Join("; ", problems)
+                    + ". Outside Development every Email setting comes from the environment. "
+                    + "In Development, leave Email:Server unset to send to Mailpit on localhost:1025."
+            );
+    }
 
     /// <summary>
     /// Points <paramref name="options"/> at a local mail catcher on <c>localhost:1025</c>: no TLS,
