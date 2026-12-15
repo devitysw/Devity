@@ -80,6 +80,30 @@ public class DevityDefaultsTest
     }
 
     [Test]
+    public void Logging_QuietsFrameworkNoise_UnlessTheAppSaysOtherwise()
+    {
+        var quiet = NewBuilder(Environments.Production);
+        quiet.AddDevityDefaults(o => o.DataProtection = false);
+        using var quietApp = quiet.Build();
+        var quietLogs = quietApp.Services.GetRequiredService<ILoggerFactory>();
+
+        var chatty = NewBuilder(Environments.Production, new() { ["Logging:LogLevel:Microsoft.AspNetCore"] = "Debug" });
+        chatty.AddDevityDefaults(o => o.DataProtection = false);
+        using var chattyApp = chatty.Build();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(quietLogs.CreateLogger("Microsoft.AspNetCore.Routing").IsEnabled(LogLevel.Information), Is.False);
+            Assert.That(quietLogs.CreateLogger("Microsoft.AspNetCore.Routing").IsEnabled(LogLevel.Warning), Is.True);
+            Assert.That(quietLogs.CreateLogger("Microsoft.EntityFrameworkCore.Database.Command").IsEnabled(LogLevel.Information), Is.False);
+            Assert.That(quietLogs.CreateLogger("MyApp.Jobs").IsEnabled(LogLevel.Information), Is.True);
+            Assert.That(quietLogs.CreateLogger("MyApp.Jobs").IsEnabled(LogLevel.Debug), Is.False);
+            Assert.That(chattyApp.Services.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("Microsoft.AspNetCore.Routing").IsEnabled(LogLevel.Debug), Is.True);
+        });
+    }
+
+    [Test]
     public async Task Healthz_AnswersWithTheDatabaseCheck()
     {
         var builder = NewBuilder(Environments.Development);

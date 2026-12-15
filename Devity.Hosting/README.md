@@ -51,7 +51,7 @@ to `o.DataProtectionKeysPath`).
 | Localization | off | Set `o.Cultures` (first = default), `o.CultureCookieName`. | |
 | Blazor | on | `DetailedErrors` in Development only. | `o.Blazor` |
 | Security headers | on | `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: SAMEORIGIN`, each only when the response has none; `o.SecurityHeaders.ContentSecurityPolicy` replaces any CSP. | `o.SecurityHeaders` |
-| Logging | on | Under systemd (`JOURNAL_STREAM`): the systemd console format (one line, syslog priority). In a container: one line, UTC timestamps, no colours. | `o.Logging` |
+| Logging | on | Levels every app used to repeat: `Default` Information, `Microsoft.AspNetCore` and `Microsoft.EntityFrameworkCore.Database.Command` Warning, below every other source, so the app's own `Logging:LogLevel` wins; an app needs no `Logging` section. Under systemd (`JOURNAL_STREAM`): the systemd console format (one line, syslog priority). In a container: one line, UTC timestamps, no colours. | `o.Logging` |
 | Shutdown timeout | 10 s | Fleet's drain is over by then. | `o.ShutdownTimeout` |
 | Secrets check | on | Outside Development, warns about passwords, API keys and secrets that come from appsettings*.json. | `o.WarnAboutSecretsInFiles` |
 
