@@ -81,6 +81,8 @@ Outside Development every setting below is required and `Security` must be `true
 error that names everything missing, rather than the first mail failing or going out without TLS. `SenderName` belongs in
 `appsettings.json`; the server, its login and the sender address come from the environment
 (`Email__Server`, `Email__SenderEmail`, ...), so the mailbox and the address it sends as change in one place.
+With `Security`, port 465 uses TLS from the first byte and any other port requires STARTTLS; a server
+without it, or with a certificate that does not validate, is refused rather than sent the password.
 
 ```json
 {

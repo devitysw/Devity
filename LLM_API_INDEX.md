@@ -127,7 +127,7 @@ Update this file whenever a public member is added, renamed, or removed in any p
   `SendMultipartEmailAsync(DevityEmail, string plainTextMessage, MailKitOptions, IDictionary<string,string>? extraHeaders = null)` —
   sends a `multipart/alternative` message (HTML from `DevityEmail.Template` + the given plain-text
   body). `extraHeaders` sets raw message headers (e.g. `List-Unsubscribe`). Requires
-  `Devity.NETCore.MailKit` >= 2.3.0 (>= 2.4.0 for `extraHeaders`).
+  `Devity.NETCore.MailKit` >= 3.0.0 (TLS required with `Security`, certificates validated).
 
 `Devity.Mailing/DevityEmail.cs`
 - `DevityEmail(string emailAddress, string subjectMessage, DevityTemplate template)` —
