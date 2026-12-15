@@ -59,7 +59,25 @@ public sealed class AppMailService : CommonMailService
 builder.Services.AddDevityMailing<AppMailService>(builder.Configuration);
 ```
 
-The package expects an `Email` configuration section in `MailKitOptions` format.
+The package expects an `Email` configuration section in `MailKitOptions` format. Keep the account
+and password out of `appsettings.json`: give them to the server in the environment
+(`Email__Server`, `Email__Account`, `Email__Password`, ...).
+
+### In Development: a local mail catcher, no credentials
+
+In Development, when `Email:Server` is not set, mail goes to `localhost:1025` without TLS or a login:
+the SMTP port of a local mail catcher such as [Mailpit](https://mailpit.axllent.org), which keeps every
+message in a web inbox at http://localhost:8025 and delivers nothing. A fresh clone sends mail with no
+secrets, to any address, and never reaches a real mailbox.
+
+```powershell
+winget install axllent.mailpit
+mailpit
+```
+
+To send through a real server in Development (to check how a message looks in Gmail, say), set
+`Email:Server` and its login, for example with `dotnet user-secrets`, never in the repository.
+Outside Development, `Email:Server` is required and startup fails without it.
 
 ```json
 {
