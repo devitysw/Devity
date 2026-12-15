@@ -88,7 +88,8 @@ public sealed class DevityDefaultsOptions
     /// <summary>Baseline security headers.</summary>
     public DevitySecurityHeadersOptions SecurityHeaders { get; } = new();
 
-    /// <summary>Console logging that fits journald (under systemd) and containers. Unchanged elsewhere.</summary>
+    /// <summary>Default log levels (framework noise at Warning; the app's own <c>Logging:LogLevel</c> wins), and console
+    /// logging that fits journald (under systemd) and containers.</summary>
     public bool Logging { get; set; } = true;
 
     /// <summary>How long the host waits for hosted services to stop. Fleet's drain is over by then, so a copy that

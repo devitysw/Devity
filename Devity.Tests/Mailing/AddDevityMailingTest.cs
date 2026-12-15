@@ -98,6 +98,25 @@ public class AddDevityMailingTest
     }
 
     [Test]
+    public void Production_without_a_sender_fails_at_startup()
+    {
+        var error = Assert.Throws<Exception>(() =>
+            Register("Production", new() { ["Email:Server"] = "smtp.example.com" })
+        );
+        Assert.That(error!.Message, Does.Contain("Email__SenderEmail"));
+    }
+
+    [Test]
+    public void Production_with_a_server_and_a_sender_registers()
+    {
+        var options = Register(
+            "Production",
+            new() { ["Email:Server"] = "smtp.example.com", ["Email:SenderEmail"] = "app@example.com" }
+        );
+        Assert.That(options.SenderEmail, Is.EqualTo("app@example.com"));
+    }
+
+    [Test]
     public void Production_without_an_Email_section_fails_at_startup() =>
         Assert.Throws<Exception>(() => Register("Production", new()));
 }

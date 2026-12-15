@@ -18,7 +18,7 @@ public static class ServiceCollectionExtensions
     /// <c>localhost:1025</c> (Mailpit, smtp4dev, ...) without TLS or a login, so a fresh clone sends
     /// mail without any credentials and nothing leaves the machine. Set <c>Email:Server</c> (for
     /// example <c>Email__Server</c> in the environment) to send through a real server instead.
-    /// Elsewhere <c>Email:Server</c> is required.
+    /// Elsewhere <c>Email:Server</c> and <c>Email:SenderEmail</c> are required.
     /// </para>
     /// </summary>
     public static IServiceCollection AddDevityMailing<T>(
@@ -51,6 +51,13 @@ public static class ServiceCollectionExtensions
                 );
 
             UseDevelopmentMailCatcher(emailOptions);
+        }
+        else if (!isDevelopment && string.IsNullOrWhiteSpace(emailOptions.SenderEmail))
+        {
+            throw new Exception(
+                "Email:SenderEmail is not set. Outside Development it must name the address mail is sent from "
+                    + "(Email__SenderEmail in the environment, next to Email__Account)."
+            );
         }
 
         return services.AddDevityMailing<T>(emailOptions);

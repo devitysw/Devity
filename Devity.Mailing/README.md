@@ -77,7 +77,7 @@ mailpit
 
 To send through a real server in Development (to check how a message looks in Gmail, say), set
 `Email:Server` and its login, for example with `dotnet user-secrets`, never in the repository.
-Outside Development, `Email:Server` is required and startup fails without it.
+Outside Development, `Email:Server` and `Email:SenderEmail` are required and startup fails without them.
 
 ```json
 {
