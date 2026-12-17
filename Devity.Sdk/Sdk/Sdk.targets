@@ -9,9 +9,10 @@
   </PropertyGroup>
 
   <!--
-    Production checks (DEVITY001-005, errors; DEVITY006-007, warnings): the defaults are called, the error and not-found pages work for
+    Production checks (DEVITY001-005, errors; DEVITY006-008, warnings): the defaults are called, the error and not-found pages work for
     everyone, the reconnect dialog is there, the layouts of interactive pages have an error boundary,
-    the https redirect is left to the defaults, and pages with their own render mode have their own boundary. Switch one
+    the https redirect is left to the defaults, pages with their own render mode have their own boundary,
+    and MySQL retries transient errors. Switch one
     off with <NoWarn>DEVITY005</NoWarn>, all of them with <DevityAppChecks>false</DevityAppChecks>. See README.md.
   -->
   <ItemGroup>

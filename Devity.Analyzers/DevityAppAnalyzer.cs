@@ -71,8 +71,16 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
         Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, helpLinkUri: HelpLink,
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    public static readonly DiagnosticDescriptor MySqlWithoutRetry = new(
+        "DEVITY008",
+        "Retry MySQL's transient errors",
+        "UseMySql without EnableRetryOnFailure: while MySQL restarts (a NixOS upgrade does, for about half a minute) every query fails with \"Unable to connect to any of the specified MySQL hosts\" instead of waiting for it. Pass mysql => mysql.EnableRetryOnFailure(), and run code that opens its own transaction through Database.CreateExecutionStrategy().ExecuteAsync(…).",
+        Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, helpLinkUri: HelpLink);
+
+    private const string MySqlExtensions = "Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions";
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(MissingDefaults, ErrorPage, NotFoundPage, MissingReconnectModal, MissingErrorBoundary, OwnHttpsRedirection, InteractivePageWithoutBoundary);
+        ImmutableArray.Create(MissingDefaults, ErrorPage, NotFoundPage, MissingReconnectModal, MissingErrorBoundary, OwnHttpsRedirection, InteractivePageWithoutBoundary, MySqlWithoutRetry);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -141,6 +149,16 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        if (method.Name == "UseMySql" && method.ContainingType?.ToDisplayString() == MySqlExtensions)
+        {
+            if (!RetriesMySql(invocation))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(MySqlWithoutRetry, invocation.Syntax.GetLocation()));
+            }
+
+            return;
+        }
+
         // What Razor emits for <Component>: builder.OpenComponent<Component>(sequence).
         if (method.Name != "OpenComponent" || method.TypeArguments.Length != 1 || !types.Blazor)
         {
@@ -160,6 +178,34 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
                 state.TypesWithErrorBoundary.Add(owner.OriginalDefinition);
             }
         }
+    }
+
+    /// <summary>
+    /// Whether a UseMySql call sets an execution strategy: its MySQL options lambda calls EnableRetryOnFailure or
+    /// ExecutionStrategy. Options passed some other way (a method group, a variable) are given the benefit of the doubt.
+    /// </summary>
+    private static bool RetriesMySql(IInvocationOperation invocation)
+    {
+        var options = invocation.Arguments.FirstOrDefault(a =>
+            a.Parameter?.Type is INamedTypeSymbol { Name: "Action", TypeArguments.Length: 1 } action
+            && action.TypeArguments[0].Name == "MySqlDbContextOptionsBuilder");
+        if (options is null || options.ArgumentKind == ArgumentKind.DefaultValue || options.Value.ConstantValue is { HasValue: true, Value: null })
+        {
+            return false;
+        }
+
+        if (options.Value.Syntax is not (LambdaExpressionSyntax or AnonymousMethodExpressionSyntax))
+        {
+            return true;
+        }
+
+        return options.Value.Syntax.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(call =>
+            (call.Expression switch
+            {
+                MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText,
+                IdentifierNameSyntax name => name.Identifier.ValueText,
+                _ => null,
+            }) is "EnableRetryOnFailure" or "ExecutionStrategy");
     }
 
     private static void OnAssignment(OperationAnalysisContext context, KnownTypes types, State state)
