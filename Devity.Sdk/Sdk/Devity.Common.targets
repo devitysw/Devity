@@ -23,6 +23,18 @@
     <CentralPackageVersionsFileImported>true</CentralPackageVersionsFileImported>
   </PropertyGroup>
 
+  <!--
+    The Web SDK adds an implicit PackageReference to Microsoft.AspNetCore.App.Internal.Assets at the version bundled
+    with whichever .NET SDK runs restore, and that version lands in packages.lock.json: two machines (or two runner
+    images) with different SDKs would write different lock files, and locked restore fails with NU1004. Pin it to the
+    catalog's ASP.NET Core version, so the lock file changes only with a Devity.Sdk release.
+  -->
+  <ItemGroup Condition="'$(DevityAspNetCoreVersion)' != ''">
+    <KnownAspNetCorePack Update="Microsoft.AspNetCore.App.Internal.Assets">
+      <AspNetCorePackVersion Condition="'%(TargetFramework)' == 'net10.0'">$(DevityAspNetCoreVersion)</AspNetCorePackVersion>
+    </KnownAspNetCorePack>
+  </ItemGroup>
+
   <ItemGroup>
     <AssemblyMetadata Include="DevitySdkVersion" Value="$(DevitySdkVersion)" />
   </ItemGroup>
