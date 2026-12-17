@@ -35,6 +35,7 @@ Each only when the project (or its `Directory.Build.props`) has not set it:
 | `Nullable`, `ImplicitUsings` | `enable` |
 | `IsPackable` | `false` |
 | `BlazorDisableThrowNavigationException` (web) | `true` |
+| Its runtime switch (library, with `Microsoft.AspNetCore.Mvc.Testing`) | on: a test project runs the app under its own runtimeconfig.json, so without it a redirect during static rendering throws `NavigationException` in tests but not in production. `<BlazorDisableThrowNavigationException>false</BlazorDisableThrowNavigationException>` leaves it out |
 | `ManagePackageVersionsCentrally` | `true`, with the catalog below |
 | `RestorePackagesWithLockFile` | `true`: a swapped or re-published package fails restore |
 | `NuGetAudit` / `NuGetAuditMode` | `true` / `all` |

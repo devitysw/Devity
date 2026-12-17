@@ -1,4 +1,20 @@
 <Project>
   <Import Project="$(_DevitySdkCommonDirectory)Devity.Common.targets" />
+
+  <!--
+    A test project that hosts the app (WebApplicationFactory, from Microsoft.AspNetCore.Mvc.Testing) runs it under its
+    own runtimeconfig.json, not the web project's. Give it the switch Devity.Sdk gives the app
+    (BlazorDisableThrowNavigationException), so a redirect during static rendering doesn't throw NavigationException
+    in tests when it doesn't in production. Skipped when the project sets the option itself or
+    <BlazorDisableThrowNavigationException>false</BlazorDisableThrowNavigationException>.
+  -->
+  <ItemGroup Condition="'$(BlazorDisableThrowNavigationException)' != 'false'
+                        And '@(PackageReference->WithMetadataValue('Identity', 'Microsoft.AspNetCore.Mvc.Testing'))' != ''
+                        And '@(RuntimeHostConfigurationOption->WithMetadataValue('Identity', 'Microsoft.AspNetCore.Components.Endpoints.NavigationManager.DisableThrowNavigationException'))' == ''">
+    <RuntimeHostConfigurationOption Include="Microsoft.AspNetCore.Components.Endpoints.NavigationManager.DisableThrowNavigationException"
+                                    Value="true"
+                                    Trim="true" />
+  </ItemGroup>
+
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>
