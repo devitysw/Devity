@@ -92,6 +92,14 @@ its own needs no such file. A one-off exception:
 `<PackageReference Include="…" VersionOverride="…" />`. `<DevityPackageCatalog>false</DevityPackageCatalog>` turns
 the catalog off.
 
+**The lock file does not depend on the installed .NET SDK.** The Web SDK adds an implicit reference to
+`Microsoft.AspNetCore.App.Internal.Assets` at the ASP.NET Core patch bundled with whichever .NET SDK restores (SDK
+11.0.100 bundles 10.0.15, 10.0.405 and 11.0.101 bundle 10.0.16), and that version is written to `packages.lock.json`.
+Under `rollForward: latestMajor` two machines or two CI runner images would write different lock files, and
+`--locked-mode` fails with NU1004. The SDK pins that reference to the catalog's ASP.NET Core version
+(`DevityAspNetCoreVersion`), so the lock file changes only with a Devity.Sdk release. This needs the catalog, so it
+does not apply to a project with `ManagePackageVersionsCentrally` set to `false`.
+
 ## Versioning
 
 Released in lockstep with the other Devity packages. A catalog update is a `fix(deps)` commit and so a patch
