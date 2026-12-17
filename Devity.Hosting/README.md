@@ -57,6 +57,31 @@ to `o.DataProtectionKeysPath`).
 
 Everything is registered with `Configure`/`TryAdd`, so the app's own configuration after `AddDevityDefaults` wins.
 
+## Retrying database operations: `EnableDevityRetryOnFailure`
+
+```csharp
+options.UseMySql(connectionString, serverVersion, mysql => mysql.EnableDevityRetryOnFailure());
+```
+
+While MySQL restarts (Fleet's VPS upgrades NixOS at 03:00 and MySQL is then down for about half a minute) a query
+waits and retries instead of failing: up to 6 times within 30 seconds. Unlike the provider's own
+`EnableRetryOnFailure()`, it also retries a connection lost in the middle of a request (an `IOException` from the
+driver), which otherwise fails the request even with retries on. DEVITY008 warns about a `UseMySql` without it.
+
+With retries on, EF refuses a transaction the app opens itself unless it runs through the strategy, with a new
+DbContext for each attempt:
+
+```csharp
+await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+{
+    await using var attempt = await dbContextFactory.CreateDbContextAsync();
+    await using var transaction = await attempt.Database.BeginTransactionAsync();
+    // …
+    await attempt.SaveChangesAsync();
+    await transaction.CommitAsync();
+});
+```
+
 ## Recurring jobs: `DevityRecurringJob`
 
 ```csharp

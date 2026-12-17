@@ -271,6 +271,7 @@ public class DevityAppAnalyzerTest
             {
                 public MySqlDbContextOptionsBuilder EnableRetryOnFailure() => this;
                 public MySqlDbContextOptionsBuilder CommandTimeout(int seconds) => this;
+                public MySqlDbContextOptionsBuilder ExecutionStrategy(System.Func<object, object> strategy) => this;
             }
         }
 
@@ -283,6 +284,13 @@ public class DevityAppAnalyzerTest
             }
         }
 
+        // Devity.Hosting's extension, by name.
+        public static class DevityRetryStub
+        {
+            public static Microsoft.EntityFrameworkCore.Infrastructure.MySqlDbContextOptionsBuilder EnableDevityRetryOnFailure(
+                this Microsoft.EntityFrameworkCore.Infrastructure.MySqlDbContextOptionsBuilder b) => b;
+        }
+
         public static class Db
         {
             public static void Configure(object options)
@@ -291,13 +299,14 @@ public class DevityAppAnalyzerTest
             }
 
             public static void Retry(Microsoft.EntityFrameworkCore.Infrastructure.MySqlDbContextOptionsBuilder mysql) =>
-                mysql.EnableRetryOnFailure();
+                mysql.EnableDevityRetryOnFailure();
         }
         """;
 
     [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\");")]
     [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", null);")]
     [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", m => m.CommandTimeout(60));")]
+    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", m => m.EnableRetryOnFailure());")]
     public async Task UseMySqlWithoutRetry_IsDevity008_AWarning(string call)
     {
         var diagnostics = await AnalyzeAsync(components: Components + MySqlProvider.Replace("/*MYSQL*/", call));
@@ -306,8 +315,9 @@ public class DevityAppAnalyzerTest
         Assert.That(diagnostics[0].Severity, Is.EqualTo(DiagnosticSeverity.Warning));
     }
 
-    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", m => m.EnableRetryOnFailure());")]
-    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", m => { m.CommandTimeout(60); m.EnableRetryOnFailure(); });")]
+    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", m => m.EnableDevityRetryOnFailure());")]
+    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", m => { m.CommandTimeout(60); m.EnableDevityRetryOnFailure(); });")]
+    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", m => m.ExecutionStrategy(d => d));")]
     [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", Retry);")]
     [TestCase("""
         #pragma warning disable DEVITY008
