@@ -262,6 +262,63 @@ public class DevityAppAnalyzerTest
         Assert.That(await AnalyzeAsync(components: components, blazor: false), Is.Empty);
     }
 
+    // The MySQL provider's shape (Microting/Pomelo), without referencing it.
+    private const string MySqlProvider = """
+
+        namespace Microsoft.EntityFrameworkCore.Infrastructure
+        {
+            public class MySqlDbContextOptionsBuilder
+            {
+                public MySqlDbContextOptionsBuilder EnableRetryOnFailure() => this;
+                public MySqlDbContextOptionsBuilder CommandTimeout(int seconds) => this;
+            }
+        }
+
+        namespace Microsoft.EntityFrameworkCore
+        {
+            public static class MySqlDbContextOptionsBuilderExtensions
+            {
+                public static object UseMySql(this object options, string connectionString,
+                    System.Action<Infrastructure.MySqlDbContextOptionsBuilder>? mySqlOptionsAction = null) => options;
+            }
+        }
+
+        public static class Db
+        {
+            public static void Configure(object options)
+            {
+                /*MYSQL*/
+            }
+
+            public static void Retry(Microsoft.EntityFrameworkCore.Infrastructure.MySqlDbContextOptionsBuilder mysql) =>
+                mysql.EnableRetryOnFailure();
+        }
+        """;
+
+    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\");")]
+    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", null);")]
+    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", m => m.CommandTimeout(60));")]
+    public async Task UseMySqlWithoutRetry_IsDevity008_AWarning(string call)
+    {
+        var diagnostics = await AnalyzeAsync(components: Components + MySqlProvider.Replace("/*MYSQL*/", call));
+
+        Assert.That(Ids(diagnostics), Is.EqualTo(new[] { "DEVITY008" }));
+        Assert.That(diagnostics[0].Severity, Is.EqualTo(DiagnosticSeverity.Warning));
+    }
+
+    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", m => m.EnableRetryOnFailure());")]
+    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", m => { m.CommandTimeout(60); m.EnableRetryOnFailure(); });")]
+    [TestCase("Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, \"cs\", Retry);")]
+    [TestCase("""
+        #pragma warning disable DEVITY008
+        Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions.UseMySql(options, "cs");
+        #pragma warning restore DEVITY008
+        """)]
+    public async Task UseMySqlWithRetry_OrSuppressed_IsFine(string call)
+    {
+        Assert.That(await AnalyzeAsync(components: Components + MySqlProvider.Replace("/*MYSQL*/", call)), Is.Empty);
+    }
+
     private sealed class Options(Dictionary<string, string> global) : AnalyzerConfigOptionsProvider
     {
         public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(global);
