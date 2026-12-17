@@ -164,6 +164,11 @@ field-level shape when actually integrating.
   (LiveInstance + OwnServer + database health check, returns `IHealthChecksBuilder`),
   `healthChecks.AddDevityDatabaseCheck<TContext>()`, `app.MapDevityHealthChecks()` (`/healthz`, anonymous, no rate
   limiting), const `HealthPath`.
+- **`DevityRetryingExecutionStrategy`** (`Devity.Hosting/DevityRetryingExecutionStrategy.cs`) — EF Core execution
+  strategy for any relational provider: retries `DbException.IsTransient`, `TimeoutException` and a connection lost in
+  use (`IOException`/`SocketException` anywhere in the chain), 6 times within 30 s. Set it with
+  `mysql => mysql.EnableDevityRetryOnFailure()` (extension on `RelationalDbContextOptionsBuilder`); DEVITY008 asks
+  for it on every `UseMySql`.
 - **`DatabaseHealthCheck<TContext>`** — `CanConnectAsync` via `IDbContextFactory<TContext>` or the scoped context.
 - **`OwnServer`** (`Devity.Hosting/OwnServer.cs`) — singleton over `IServer`, for calls to the app's own server whether
   Kestrel listens on a port or a Unix socket (`http://unix:/run/fleet-apps/<app>/<colour>.sock` under blue/green).

@@ -73,8 +73,8 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
 
     public static readonly DiagnosticDescriptor MySqlWithoutRetry = new(
         "DEVITY008",
-        "Retry MySQL's transient errors",
-        "UseMySql without EnableRetryOnFailure: while MySQL restarts (a NixOS upgrade does, for about half a minute) every query fails with \"Unable to connect to any of the specified MySQL hosts\" instead of waiting for it. Pass mysql => mysql.EnableRetryOnFailure(), and run code that opens its own transaction through Database.CreateExecutionStrategy().ExecuteAsync(…).",
+        "Retry MySQL's transient errors and lost connections",
+        "UseMySql without EnableDevityRetryOnFailure: while MySQL restarts (a NixOS upgrade does, for about half a minute) queries fail instead of waiting for it. EnableRetryOnFailure alone does not retry a connection lost in the middle of a request. Pass mysql => mysql.EnableDevityRetryOnFailure() (Devity.Hosting), and run code that opens its own transaction through Database.CreateExecutionStrategy().ExecuteAsync(…).",
         Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, helpLinkUri: HelpLink);
 
     private const string MySqlExtensions = "Microsoft.EntityFrameworkCore.MySqlDbContextOptionsBuilderExtensions";
@@ -181,8 +181,9 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// Whether a UseMySql call sets an execution strategy: its MySQL options lambda calls EnableRetryOnFailure or
-    /// ExecutionStrategy. Options passed some other way (a method group, a variable) are given the benefit of the doubt.
+    /// Whether a UseMySql call sets an execution strategy: its MySQL options lambda calls EnableDevityRetryOnFailure or
+    /// ExecutionStrategy. The provider's own EnableRetryOnFailure does not count: it gives up on a connection lost
+    /// in the middle of a request. Options passed some other way (a method group, a variable) are given the benefit of the doubt.
     /// </summary>
     private static bool RetriesMySql(IInvocationOperation invocation)
     {
@@ -205,7 +206,7 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
                 MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText,
                 IdentifierNameSyntax name => name.Identifier.ValueText,
                 _ => null,
-            }) is "EnableRetryOnFailure" or "ExecutionStrategy");
+            }) is "EnableDevityRetryOnFailure" or "ExecutionStrategy");
     }
 
     private static void OnAssignment(OperationAnalysisContext context, KnownTypes types, State state)
