@@ -1,0 +1,87 @@
+@typeparam TUser where TUser : class
+@inherits ManagePageBase<TUser>
+@using Microsoft.AspNetCore.Http.Features
+
+<PageTitle>@Tab(T("Two-factor authentication"))</PageTitle>
+
+<SectionSlot Page="AccountPage.TwoFactorAuthentication" Title="@T("Two-factor authentication")"
+             Description="@T(IsEnabled ? "Logging in asks for a code from your authenticator app." : "Ask for a code from an app on your phone when you log in, so a stolen password isn't enough.")">
+    <Status><StatusLine /></Status>
+    <ChildContent>
+        @if (!CanTrack)
+        {
+            <NoticeSlot Kind="AccountNoticeKind.Danger" Title="@T("Accept the cookie policy first.")">@T("Two-factor authentication needs a cookie.")</NoticeSlot>
+        }
+        else
+        {
+            @if (IsEnabled && RecoveryCodesLeft <= 3)
+            {
+                <NoticeSlot Kind="@(RecoveryCodesLeft <= 1 ? AccountNoticeKind.Danger : AccountNoticeKind.Warning)"
+                            Title="@T("Recovery codes left: {0}", RecoveryCodesLeft)">
+                    @T("Generate new ones, so you can still log in if you lose your phone.")
+                </NoticeSlot>
+            }
+
+            <ItemSlot Page="AccountPage.TwoFactorAuthentication" Title="@T("Authenticator app")" Good="IsEnabled"
+                      Description="@T(IsEnabled ? "Ready to use" : "Not set up yet")">
+                <ButtonSlot Page="AccountPage.TwoFactorAuthentication" Small="true" Href="Account/Manage/EnableAuthenticator"
+                            Kind="@(IsEnabled ? AccountButtonKind.Secondary : AccountButtonKind.Primary)"
+                            Text="@T(IsEnabled ? "Add another device" : "Set up")" />
+                @if (HasKey)
+                {
+                    <ButtonSlot Page="AccountPage.TwoFactorAuthentication" Small="true" Kind="AccountButtonKind.Danger"
+                                Href="Account/Manage/ResetAuthenticator" Text="@T("Reset")" />
+                }
+            </ItemSlot>
+
+            @if (IsEnabled)
+            {
+                <ItemSlot Page="AccountPage.TwoFactorAuthentication" Title="@T("Recovery codes")" Good="@(RecoveryCodesLeft > 3)"
+                          Description="@T("Recovery codes left: {0}", RecoveryCodesLeft)">
+                    <ButtonSlot Page="AccountPage.TwoFactorAuthentication" Small="true" Kind="AccountButtonKind.Secondary"
+                                Href="Account/Manage/GenerateRecoveryCodes" Text="@T("Generate new codes")" />
+                </ItemSlot>
+
+                @if (IsDeviceRemembered)
+                {
+                    <ItemSlot Page="AccountPage.TwoFactorAuthentication" Title="@T("This browser is remembered")"
+                              Description="@T("Logging in here doesn't ask for a code.")">
+                        <form @formname="forget-browser" @onsubmit="ForgetBrowserAsync" method="post">
+                            <AntiforgeryToken />
+                            <ButtonSlot Page="AccountPage.TwoFactorAuthentication" Small="true" Kind="AccountButtonKind.Secondary" Text="@T("Forget this browser")" />
+                        </form>
+                    </ItemSlot>
+                }
+
+                <ItemSlot Page="AccountPage.TwoFactorAuthentication" Title="@T("Turn off two-factor authentication")"
+                          Description="@T("Your account will only be protected by your password.")">
+                    <ButtonSlot Page="AccountPage.TwoFactorAuthentication" Small="true" Kind="AccountButtonKind.Danger"
+                                Href="Account/Manage/Disable2fa" Text="@T("Turn off")" />
+                </ItemSlot>
+            }
+        }
+    </ChildContent>
+</SectionSlot>
+
+@code {
+    protected bool CanTrack { get; private set; } = true;
+    protected bool HasKey { get; private set; }
+    protected bool IsEnabled { get; private set; }
+    protected bool IsDeviceRemembered { get; private set; }
+    protected int RecoveryCodesLeft { get; private set; }
+
+    protected override async Task LoadAsync(TUser user)
+    {
+        CanTrack = HttpContext.Features.Get<ITrackingConsentFeature>()?.CanTrack ?? true;
+        HasKey = await Users.GetAuthenticatorKeyAsync(user) is not null;
+        IsEnabled = await Users.GetTwoFactorEnabledAsync(user);
+        IsDeviceRemembered = await SignIn.IsTwoFactorClientRememberedAsync(user);
+        RecoveryCodesLeft = await Users.CountRecoveryCodesAsync(user);
+    }
+
+    protected async Task ForgetBrowserAsync()
+    {
+        await SignIn.ForgetTwoFactorClientAsync();
+        Redirects.ToCurrentPageWithStatus(T("This browser is forgotten. Logging in here will ask for a code again."), HttpContext);
+    }
+}

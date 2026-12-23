@@ -1,0 +1,28 @@
+@* The element of wwwroot/Devity.Identity.lib.module.js. Goes in the form, next to a button named __passkeySubmit. *@
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
+
+<passkey-submit operation="@(IsCreate ? "Create" : "Request")"
+                name="@Name"
+                email-name="@EmailName"
+                request-token-name="@_tokens?.HeaderName"
+                request-token-value="@_tokens?.RequestToken"></passkey-submit>
+
+@code {
+    /// <summary>The name of the button that starts the passkey prompt.</summary>
+    public const string ButtonName = "__passkeySubmit";
+
+    private AntiforgeryTokenSet? _tokens;
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    /// <summary>Makes a new passkey; otherwise it asks for an existing one.</summary>
+    [Parameter] public bool IsCreate { get; set; }
+
+    /// <summary>The form field for the answer: <c>{Name}.CredentialJson</c> or <c>{Name}.Error</c>.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    [Parameter] public string? EmailName { get; set; }
+
+    protected override void OnInitialized() => _tokens = Antiforgery.GetTokens(HttpContext);
+}

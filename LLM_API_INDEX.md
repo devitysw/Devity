@@ -133,6 +133,25 @@ Update this file whenever a public member is added, renamed, or removed in any p
 - `DevityEmail(string emailAddress, string subjectMessage, DevityTemplate template)` —
   `.AddAttachment(path)`. Properties: `EmailAddress`, `SubjectMessage`, `Template`, `Attachments`.
 
+## Devity.Identity — ASP.NET Core Identity account pages for Blazor
+
+- **`AddDevityIdentity<TUser>(Action<DevityIdentityOptions>)`** on `IServiceCollection` → `IdentityBuilder`: Identity, its
+  cookies, authentication state, token providers and the pages' services. **`AddDevityAccountMail<TUser>(configuration)`** on
+  the builder: the built-in e-mails through Devity.Mailing. **`MapDevityIdentity<TUser>()`** on `IEndpointRouteBuilder`.
+- **`DevityIdentityOptions`**: `AppName` (required), `Identity` (`IdentityOptions`), `LockoutOnFailure` (true), `Passkeys`
+  (null = schema version 3), `MaxPasskeys` (100), `RegistrationOpen`, `PublicOrigin`, `Culture`, `Texts`, `TitleFormat`,
+  `FormClass`, `TextClass`, `ActionsClass`, `Draw<TBlock, TComponent>()`, `RegisterWith<TInput, TFields>()`.
+- **`DevityAccountPages`** (`TUser`, `Path`): renders the page for an address below `/Account`. **`RedirectToLogin`**.
+- **Blocks** (`Devity.Identity.Blocks`, abstract; the app inherits and draws them): `AccountFrame`, `AccountSection`,
+  `AccountField` (`Input(css)`, `Error(css)`), `AccountCheckbox` (same), `AccountButton` (`Element(css, content)`),
+  `AccountStatus`, `AccountNotice`, `AccountItem`, `AccountRecoveryCodes`, `AccountAuthenticatorKey`. `*Slot` components
+  (`FieldSlot`, `ButtonSlot`, ...) render the app's version.
+- **Pages** (`Devity.Identity.Pages`, inheritable): `LoginPage<TUser>`, `RegisterPage<TUser, TInput>`, `EmailPage<TUser>`, ...
+  on `AccountPageBase<TUser>` / `ManagePageBase<TUser>` (`CurrentUser`, `LoadAsync`).
+- **Hooks**: `AccountEvents<TUser>` (`RefuseAsync`, `CreatingAsync`, `CreatedAsync`), `NewAccount<TUser>`, `RegisterInput`,
+  `RegisterFields<TInput>`, `IAccountMail<TUser>` (plain links), `AccountMailer<TUser>`, `AccountTexts`, `AccountRedirects`,
+  `AccountLinks`.
+
 ## Devity.Payout — payment/payout integration
 
 `Devity.Payout/PayoutService.cs`

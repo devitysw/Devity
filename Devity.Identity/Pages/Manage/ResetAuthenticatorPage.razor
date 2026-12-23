@@ -1,0 +1,33 @@
+@typeparam TUser where TUser : class
+@inherits ManagePageBase<TUser>
+@inject ILogger<ResetAuthenticatorPage<TUser>> Logger
+
+<PageTitle>@Tab(T("Reset the authenticator app"))</PageTitle>
+
+<SectionSlot Page="AccountPage.ResetAuthenticator" Title="@T("Reset the authenticator app")">
+    <Status><StatusLine /></Status>
+    <ChildContent>
+        <NoticeSlot Kind="AccountNoticeKind.Warning" Title="@T("Your authenticator app will stop working.")">
+            @T("Two-factor authentication is off until you set the app up again.")
+        </NoticeSlot>
+        <form @formname="reset-authenticator" @onsubmit="ResetAsync" method="post" class="@Options.ActionsClass">
+            <AntiforgeryToken />
+            <ButtonSlot Page="AccountPage.ResetAuthenticator" Kind="AccountButtonKind.Danger" Text="@T("Reset")" />
+            <ButtonSlot Page="AccountPage.ResetAuthenticator" Kind="AccountButtonKind.Secondary" Href="Account/Manage/TwoFactorAuthentication" Text="@T("Cancel")" />
+        </form>
+    </ChildContent>
+</SectionSlot>
+
+@code {
+    protected async Task ResetAsync()
+    {
+        if (CurrentUser is null)
+            return;
+
+        await Users.SetTwoFactorEnabledAsync(CurrentUser, false);
+        await Users.ResetAuthenticatorKeyAsync(CurrentUser);
+        await SignIn.RefreshSignInAsync(CurrentUser);
+        Logger.LogInformation("User {UserId} reset their authenticator app.", await Users.GetUserIdAsync(CurrentUser));
+        Redirects.ToWithStatus("Account/Manage/EnableAuthenticator", T("The key was reset. Set up your authenticator app with the new one."), HttpContext);
+    }
+}

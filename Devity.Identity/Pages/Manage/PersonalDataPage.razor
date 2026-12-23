@@ -1,0 +1,19 @@
+@typeparam TUser where TUser : class
+@inherits ManagePageBase<TUser>
+
+<PageTitle>@Tab(T("Personal data"))</PageTitle>
+
+<SectionSlot Page="AccountPage.PersonalData" Title="@T("Personal data")">
+    <Status><StatusLine /></Status>
+    <ChildContent>
+        <ItemSlot Page="AccountPage.PersonalData" Title="@T("Download your data")" Description="@T("A copy of the personal data in your account.")">
+            <form action="Account/Manage/DownloadPersonalData" method="post">
+                <AntiforgeryToken />
+                <ButtonSlot Page="AccountPage.PersonalData" Small="true" Kind="AccountButtonKind.Secondary" Text="@T("Download")" />
+            </form>
+        </ItemSlot>
+        <ItemSlot Page="AccountPage.PersonalData" Title="@T("Delete your account")" Description="@T("Removes your account and its data for good.")">
+            <ButtonSlot Page="AccountPage.PersonalData" Small="true" Kind="AccountButtonKind.Danger" Href="Account/Manage/DeletePersonalData" Text="@T("Delete")" />
+        </ItemSlot>
+    </ChildContent>
+</SectionSlot>

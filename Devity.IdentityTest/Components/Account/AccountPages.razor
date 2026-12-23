@@ -1,0 +1,8 @@
+@page "/Account/{*Path}"
+@attribute [ExcludeFromInteractiveRouting]
+
+<DevityAccountPages TUser="SampleUser" Path="@Path" />
+
+@code {
+    [Parameter] public string? Path { get; set; }
+}

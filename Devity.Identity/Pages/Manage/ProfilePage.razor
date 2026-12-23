@@ -1,0 +1,62 @@
+@typeparam TUser where TUser : class
+@inherits ManagePageBase<TUser>
+
+<PageTitle>@Tab(T("Profile"))</PageTitle>
+
+<SectionSlot Page="AccountPage.Profile" Title="@T("Profile")">
+    <Status><StatusLine Error="@Error" /></Status>
+    <ChildContent>
+        <EditForm Model="Input" FormName="profile" OnValidSubmit="SaveAsync" method="post" class="@Options.FormClass">
+            <AccountValidation />
+            <FieldSlot Id="username" Label="@T("Username")" Value="@UserName" Disabled="true" />
+            <FieldSlot Id="Input.PhoneNumber" Label="@T("Phone number")" Type="tel" Autocomplete="tel" Required="false" @bind-Value="Input.PhoneNumber" />
+            <ButtonSlot Page="AccountPage.Profile" Text="@T("Save")" />
+        </EditForm>
+    </ChildContent>
+</SectionSlot>
+
+@code {
+    private string? _phoneNumber;
+
+    protected string? UserName { get; private set; }
+
+    [SupplyParameterFromForm] protected ProfileInput Input { get; set; } = default!;
+
+    protected override void CreateInput() => Input ??= new();
+
+    protected override async Task LoadAsync(TUser user)
+    {
+        UserName = await Users.GetUserNameAsync(user);
+        _phoneNumber = await Users.GetPhoneNumberAsync(user);
+
+        // An empty field in a submitted form means that the number is to be removed.
+        if (IsGet)
+            Input.PhoneNumber = _phoneNumber;
+    }
+
+    protected async Task SaveAsync()
+    {
+        if (CurrentUser is null)
+            return;
+
+        if (Input.PhoneNumber != _phoneNumber)
+        {
+            var result = await Users.SetPhoneNumberAsync(CurrentUser, Input.PhoneNumber);
+            if (!result.Succeeded)
+            {
+                Error = Describe(result);
+                return;
+            }
+        }
+
+        await SignIn.RefreshSignInAsync(CurrentUser);
+        Redirects.ToCurrentPageWithStatus(T("Your profile has been updated."), HttpContext);
+    }
+
+    public class ProfileInput
+    {
+        [Phone, Display(Name = "Phone number")]
+        // An empty field is no number, which [Phone] accepts, unlike an empty text.
+        public string? PhoneNumber { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value; }
+    }
+}

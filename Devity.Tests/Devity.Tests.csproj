@@ -12,6 +12,7 @@
     <PackageReference Include="bunit" Version="1.39.5" />
     <PackageReference Include="bunit.core" Version="1.39.5" />
     <PackageReference Include="bunit.web" Version="1.39.5" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
@@ -34,6 +35,8 @@
     <ProjectReference Include="..\Devity.Extensions\Devity.Extensions.csproj" />
     <ProjectReference Include="..\Devity.Hosting\Devity.Hosting.csproj" />
     <ProjectReference Include="..\Devity.Hosting.SignalR\Devity.Hosting.SignalR.csproj" />
+    <ProjectReference Include="..\Devity.Identity\Devity.Identity.csproj" />
+    <ProjectReference Include="..\Devity.IdentityTest\Devity.IdentityTest.csproj" />
     <ProjectReference Include="..\Devity.Mailing\Devity.Mailing.csproj" />
   </ItemGroup>
 

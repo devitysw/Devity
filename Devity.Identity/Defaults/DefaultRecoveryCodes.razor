@@ -1,0 +1,8 @@
+@inherits AccountRecoveryCodes
+
+<ul class="account-recovery-codes">
+    @foreach (var recoveryCode in Codes)
+    {
+        <li><code>@recoveryCode</code></li>
+    }
+</ul>

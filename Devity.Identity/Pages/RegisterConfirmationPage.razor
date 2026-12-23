@@ -1,0 +1,46 @@
+@typeparam TUser where TUser : class
+@inherits AccountPageBase<TUser>
+@inject Microsoft.Extensions.Hosting.IHostEnvironment Environment
+
+<PageTitle>@Tab(T("Confirm your email"))</PageTitle>
+
+<FrameSlot Page="AccountPage.RegisterConfirmation" Title="@T("Confirm your email")"
+           Links="@(Mail.Available ? [new(AccountLinkKind.ResendConfirmation, T("Resend email confirmation"), "Account/ResendEmailConfirmation")] : [])">
+    <Status>
+        @if (EmailSendFailed)
+        {
+            <StatusLine Error="@T("Your account was created, but the confirmation email could not be sent. Please ask for a new one.")" />
+        }
+    </Status>
+    <ChildContent>
+        @if (_developmentLink is not null)
+        {
+            <p class="@Options.TextClass">Development only, because no mail is set up: <a href="@_developmentLink">confirm the account</a>.</p>
+        }
+        else if (!EmailSendFailed)
+        {
+            <p class="@Options.TextClass">@T("We have sent you an email. Open the link in it to confirm your account.")</p>
+        }
+    </ChildContent>
+</FrameSlot>
+
+@code {
+    private string? _developmentLink;
+
+    [SupplyParameterFromQuery] protected string? Email { get; set; }
+    [SupplyParameterFromQuery] protected string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery] protected bool EmailSendFailed { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrEmpty(Email))
+        {
+            Redirects.To("");
+            return;
+        }
+
+        // Never outside Development: whoever has the link can confirm an address that isn't theirs.
+        if (!Mail.Available && Environment.IsDevelopment() && await Users.FindByEmailAsync(Email) is { } user)
+            _developmentLink = await ConfirmationLinkAsync(user, ReturnUrl);
+    }
+}

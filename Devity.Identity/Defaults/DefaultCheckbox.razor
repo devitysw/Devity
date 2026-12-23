@@ -1,0 +1,16 @@
+@inherits AccountCheckbox
+
+<div class="account-checkbox">
+    <label>
+        @Input()
+        @if (ChildContent is not null)
+        {
+            @ChildContent
+        }
+        else
+        {
+            @Label
+        }
+    </label>
+    @Error()
+</div>

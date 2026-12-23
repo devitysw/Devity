@@ -1,0 +1,27 @@
+<Project>
+
+  <!-- The sample app of Devity.Identity, on Devity.Sdk from source like Devity.BlazorTest. Devity.Tests runs every
+       account flow against it. -->
+  <Import Project="..\Devity.Sdk\Sdk\Sdk.props" />
+
+  <PropertyGroup>
+    <!-- A sample: no lock file to keep up to date. -->
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Devity.Blazor\Devity.Blazor.csproj" />
+    <ProjectReference Include="..\Devity.Hosting\Devity.Hosting.csproj" />
+    <ProjectReference Include="..\Devity.Identity\Devity.Identity.csproj" />
+    <ProjectReference Include="..\Devity.Analyzers\Devity.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="..\Devity.Sdk\Sdk\Sdk.targets" />
+
+</Project>

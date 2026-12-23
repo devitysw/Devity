@@ -1,0 +1,38 @@
+@typeparam TUser where TUser : class
+@inherits TwoFactorPageBase<TUser>
+
+<PageTitle>@Tab(T("Log in with a recovery code"))</PageTitle>
+
+<FrameSlot Page="AccountPage.LoginWithRecoveryCode" Title="@T("Log in with a recovery code")"
+           Description="@T("Each recovery code works once. You will be asked for a code again next time.")">
+    <Status><StatusLine Error="@Error" /></Status>
+    <ChildContent>
+        <EditForm Model="Input" FormName="login-with-recovery-code" OnValidSubmit="LogInAsync" method="post" class="@Options.FormClass">
+            <AccountValidation />
+            <FieldSlot Id="Input.RecoveryCode" Label="@T("Recovery code")" Autocomplete="off" @bind-Value="Input.RecoveryCode" />
+            <ButtonSlot Page="AccountPage.LoginWithRecoveryCode" Text="@T("Log in")" />
+        </EditForm>
+    </ChildContent>
+</FrameSlot>
+
+@code {
+    [SupplyParameterFromForm] protected RecoveryCodeInput Input { get; set; } = default!;
+
+    protected override Task OnInitializedAsync()
+    {
+        Input ??= new();
+        return base.OnInitializedAsync();
+    }
+
+    protected async Task LogInAsync()
+    {
+        if (!Finish(await SignIn.TwoFactorRecoveryCodeSignInAsync(Input.RecoveryCode.Replace(" ", ""))))
+            Error = T("Invalid recovery code.");
+    }
+
+    public class RecoveryCodeInput
+    {
+        [Required, Display(Name = "Recovery code")]
+        public string RecoveryCode { get; set; } = "";
+    }
+}

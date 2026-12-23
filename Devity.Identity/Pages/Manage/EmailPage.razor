@@ -1,0 +1,88 @@
+@typeparam TUser where TUser : class
+@inherits ManagePageBase<TUser>
+
+<PageTitle>@Tab(T("Email"))</PageTitle>
+
+<SectionSlot Page="AccountPage.Email" Title="@T("Email")">
+    <Status><StatusLine Error="@Error" Message="@Message" /></Status>
+    <ChildContent>
+        @if (Mail.Available && !IsConfirmed)
+        {
+            <form id="send-verification-form" @formname="send-verification" @onsubmit="SendVerificationAsync" method="post">
+                <AntiforgeryToken />
+            </form>
+        }
+        <EditForm Model="Input" FormName="change-email" OnValidSubmit="ChangeAsync" method="post" class="@Options.FormClass">
+            <AccountValidation />
+            <FieldSlot Id="email" Label="@T("Email")" Value="@Email" Disabled="true" Verified="IsConfirmed" />
+            @if (Mail.Available)
+            {
+                if (!IsConfirmed)
+                {
+                    <ButtonSlot Page="AccountPage.Email" Kind="AccountButtonKind.Secondary" Form="send-verification-form" Text="@T("Send verification email")" />
+                }
+                <FieldSlot Id="Input.NewEmail" Label="@T("New email")" Type="email" Autocomplete="email" @bind-Value="Input.NewEmail" />
+                <ButtonSlot Page="AccountPage.Email" Text="@T("Change email")" />
+            }
+        </EditForm>
+    </ChildContent>
+</SectionSlot>
+
+@code {
+    private const string SendFailed = "The email could not be sent. Please try again later.";
+
+    protected string? Email { get; private set; }
+    protected bool IsConfirmed { get; private set; }
+
+    [SupplyParameterFromForm(FormName = "change-email")] protected ChangeEmailInput Input { get; set; } = default!;
+
+    protected override void CreateInput() => Input ??= new();
+
+    protected override async Task LoadAsync(TUser user)
+    {
+        Email = await Users.GetEmailAsync(user);
+        IsConfirmed = await Users.IsEmailConfirmedAsync(user);
+        Input.NewEmail ??= Email;
+    }
+
+    protected async Task ChangeAsync()
+    {
+        if (CurrentUser is null || Input.NewEmail is null)
+            return;
+
+        if (Input.NewEmail == Email)
+        {
+            Message = T("Your email is unchanged.");
+            return;
+        }
+
+        var link = Links.Build("Account/ConfirmEmailChange", new()
+        {
+            ["userId"] = await Users.GetUserIdAsync(CurrentUser),
+            ["email"] = Input.NewEmail,
+            ["code"] = AccountLinks.Encode(await Users.GenerateChangeEmailTokenAsync(CurrentUser, Input.NewEmail)),
+        });
+
+        if (await Mail.SendEmailChangeAsync(CurrentUser, Input.NewEmail, link))
+            Message = T("We have sent an email to your new address. Open the link in it to finish the change.");
+        else
+            Error = T(SendFailed);
+    }
+
+    protected async Task SendVerificationAsync()
+    {
+        if (CurrentUser is null || Email is null)
+            return;
+
+        if (await SendConfirmationAsync(CurrentUser, Email))
+            Message = T("We have sent you an email. Open the link in it to confirm your address.");
+        else
+            Error = T(SendFailed);
+    }
+
+    public class ChangeEmailInput
+    {
+        [Required, EmailAddress, Display(Name = "New email")]
+        public string? NewEmail { get; set; }
+    }
+}

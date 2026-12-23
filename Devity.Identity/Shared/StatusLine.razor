@@ -1,0 +1,32 @@
+@* The result of what was just done on this page, else the message the previous page left. *@
+@if (_text is not null)
+{
+    <StatusSlot Text="@_text" IsError="_isError" />
+}
+
+@code {
+    private string? _text;
+    private bool _isError;
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Message { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrEmpty(Error))
+            (_text, _isError) = (Error, true);
+        else if (!string.IsNullOrEmpty(Message))
+            (_text, _isError) = (Message, false);
+        else if (HttpContext.Request.Cookies[AccountRedirects.StatusCookieName] is { Length: > 0 } left)
+        {
+            (_text, _isError) = left.StartsWith(AccountRedirects.ErrorPrefix, StringComparison.Ordinal)
+                ? (left[AccountRedirects.ErrorPrefix.Length..], true)
+                : (left, left.StartsWith("Error", StringComparison.Ordinal));
+
+            if (!HttpContext.Response.HasStarted)
+                HttpContext.Response.Cookies.Delete(AccountRedirects.StatusCookieName);
+        }
+    }
+}

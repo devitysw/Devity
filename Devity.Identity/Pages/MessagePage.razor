@@ -1,0 +1,25 @@
+@typeparam TUser where TUser : class
+@inherits AccountPageBase<TUser>
+@* The pages that only say something. *@
+
+<PageTitle>@Tab(T(Title))</PageTitle>
+
+<FrameSlot Page="Page" Title="@T(Title)" Links="PageLinks">
+    <Status><StatusLine /></Status>
+    <ChildContent>
+        @if (Text is not null)
+        {
+            <p class="@Options.TextClass">@T(Text)</p>
+        }
+    </ChildContent>
+</FrameSlot>
+
+@code {
+    [Parameter, EditorRequired] public AccountPage Page { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public bool LogInLink { get; set; }
+
+    private IReadOnlyList<AccountLink> PageLinks =>
+        LogInLink ? [new(AccountLinkKind.LogIn, T("Log in"), "Account/Login")] : [];
+}

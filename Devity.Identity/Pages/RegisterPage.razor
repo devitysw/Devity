@@ -1,0 +1,44 @@
+@typeparam TUser where TUser : class
+@typeparam TInput where TInput : RegisterInput, new()
+@inherits NewAccountPageBase<TUser, TInput>
+@using Microsoft.AspNetCore.Authentication
+
+<PageTitle>@Tab(T("Register"))</PageTitle>
+
+<FrameSlot Page="AccountPage.Register" Title="@T("Register")" ExternalLogins="ExternalLogins"
+           Links="@([new(AccountLinkKind.LogIn, T("I already have an account"), WithReturnUrl("Account/Login", ReturnUrl))])">
+    <Status><StatusLine Error="@Error" /></Status>
+    <ChildContent>
+        @if (Options.RegistrationOpen)
+        {
+            <EditForm Model="Input" FormName="register" OnValidSubmit="RegisterAsync" method="post" class="@Options.FormClass">
+                <AccountValidation />
+                <FieldSlot Id="Input.Email" Label="@T("Email")" Type="email" Autocomplete="username" Placeholder="name@example.com" @bind-Value="Input.Email" />
+                <FieldSlot Id="Input.Password" Label="@T("Password")" Type="password" Autocomplete="new-password" Hint="@PasswordHint" @bind-Value="Input.Password" />
+                <FieldSlot Id="Input.ConfirmPassword" Label="@T("Confirm password")" Type="password" Autocomplete="new-password" @bind-Value="Input.ConfirmPassword" />
+                @ExtraFields
+                <ButtonSlot Page="AccountPage.Register" Text="@T("Register")" />
+            </EditForm>
+        }
+        else
+        {
+            <p class="@Options.TextClass">@T("Registration is closed.")</p>
+        }
+    </ChildContent>
+</FrameSlot>
+
+@code {
+    protected IReadOnlyList<AuthenticationScheme> Providers { get; private set; } = [];
+
+    protected RenderFragment? ExternalLogins => Providers.Count == 0 || !Options.RegistrationOpen
+        ? null
+        : @<ExternalLoginButtons Page="AccountPage.Register" Providers="Providers" ReturnUrl="@ReturnUrl" />;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+        Providers = [.. await SignIn.GetExternalAuthenticationSchemesAsync()];
+    }
+
+    protected Task RegisterAsync() => CreateAsync(login: null);
+}

@@ -1,0 +1,55 @@
+@typeparam TUser where TUser : class
+@inherits ManagePageBase<TUser>
+@using System.Buffers.Text
+
+<PageTitle>@Tab(T("Name your passkey"))</PageTitle>
+
+<SectionSlot Page="AccountPage.RenamePasskey" Title="@T("Name your passkey")" Description="@T("For example the device it is on.")">
+    <Status><StatusLine Error="@Error" /></Status>
+    <ChildContent>
+        <EditForm Model="Input" FormName="rename-passkey" OnValidSubmit="RenameAsync" method="post" class="@Options.FormClass">
+            <AccountValidation />
+            <FieldSlot Id="Input.Name" Label="@T("Passkey name")" @bind-Value="Input.Name" />
+            <ButtonSlot Page="AccountPage.RenamePasskey" Text="@T("Save")" />
+        </EditForm>
+    </ChildContent>
+</SectionSlot>
+
+@code {
+    private UserPasskeyInfo? _passkey;
+
+    /// <summary>The passkey's id, from the address.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    [SupplyParameterFromForm] protected NameInput Input { get; set; } = default!;
+
+    protected override void CreateInput() => Input ??= new();
+
+    protected override async Task LoadAsync(TUser user)
+    {
+        _passkey = (await Users.GetPasskeysAsync(user)).FirstOrDefault(passkey => Base64Url.EncodeToString(passkey.CredentialId) == Id);
+        if (_passkey is null)
+            Redirects.ToWithStatus("Account/Manage/Passkeys", T("The passkey was not found."), HttpContext, isError: true);
+        else if (IsGet)
+            Input.Name = _passkey.Name ?? "";
+    }
+
+    protected async Task RenameAsync()
+    {
+        if (CurrentUser is null || _passkey is null)
+            return;
+
+        _passkey.Name = Input.Name;
+        var result = await Users.AddOrUpdatePasskeyAsync(CurrentUser, _passkey);
+        if (result.Succeeded)
+            Redirects.ToWithStatus("Account/Manage/Passkeys", T("The passkey was saved."), HttpContext);
+        else
+            Error = Describe(result);
+    }
+
+    public class NameInput
+    {
+        [Required, StringLength(200, ErrorMessage = "The {0} can have at most {1} characters."), Display(Name = "Passkey name")]
+        public string Name { get; set; } = "";
+    }
+}

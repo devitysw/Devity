@@ -59,6 +59,7 @@
     <PackageVersion Include="Devity.Extensions" Version="$(DevitySdkVersion)" />
     <PackageVersion Include="Devity.Hosting" Version="$(DevitySdkVersion)" />
     <PackageVersion Include="Devity.Hosting.SignalR" Version="$(DevitySdkVersion)" />
+    <PackageVersion Include="Devity.Identity" Version="$(DevitySdkVersion)" />
     <PackageVersion Include="Devity.Mailing" Version="$(DevitySdkVersion)" />
     <PackageVersion Include="Nexlo.Client" Version="1.1.1" />
 

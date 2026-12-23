@@ -1,0 +1,38 @@
+@typeparam TUser where TUser : class
+@inherits AccountPageBase<TUser>
+
+<PageTitle>@Tab(T("Resend email confirmation"))</PageTitle>
+
+<FrameSlot Page="AccountPage.ResendEmailConfirmation" Title="@T("Resend email confirmation")"
+           Links="@([new(AccountLinkKind.LogIn, T("Back to login"), "Account/Login")])">
+    <Status><StatusLine Message="@Message" /></Status>
+    <ChildContent>
+        @if (Mail.Available)
+        {
+            <EditForm Model="Input" FormName="resend-email-confirmation" OnValidSubmit="ResendAsync" method="post" class="@Options.FormClass">
+                <AccountValidation />
+                <FieldSlot Id="Input.Email" Label="@T("Email")" Type="email" Autocomplete="username" Placeholder="name@example.com" @bind-Value="Input.Email" />
+                <ButtonSlot Page="AccountPage.ResendEmailConfirmation" Text="@T("Resend")" />
+            </EditForm>
+        }
+        else
+        {
+            <p class="@Options.TextClass">@T("This app can't send emails.")</p>
+        }
+    </ChildContent>
+</FrameSlot>
+
+@code {
+    [SupplyParameterFromForm] protected EmailInput Input { get; set; } = default!;
+
+    protected override void OnInitialized() => Input ??= new();
+
+    protected async Task ResendAsync()
+    {
+        if (await Users.FindByEmailAsync(Input.Email) is { } user && !await Users.IsEmailConfirmedAsync(user))
+            await SendConfirmationAsync(user, Input.Email);
+
+        // The same answer for every address, so nobody can find out who has an account.
+        Message = T("If this address is waiting for confirmation, we have sent an email to it.");
+    }
+}

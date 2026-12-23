@@ -1,0 +1,43 @@
+@typeparam TUser where TUser : class
+@inherits TwoFactorPageBase<TUser>
+
+<PageTitle>@Tab(T("Two-factor authentication"))</PageTitle>
+
+<FrameSlot Page="AccountPage.LoginWith2fa" Title="@T("Two-factor authentication")" Description="@T("Enter the code from your authenticator app.")"
+           Links="@([new(AccountLinkKind.RecoveryCode, T("Log in with a recovery code"), WithReturnUrl("Account/LoginWithRecoveryCode", ReturnUrl))])">
+    <Status><StatusLine Error="@Error" /></Status>
+    <ChildContent>
+        <EditForm Model="Input" FormName="login-with-2fa" OnValidSubmit="LogInAsync" method="post" class="@Options.FormClass">
+            <AccountValidation />
+            <FieldSlot Id="Input.TwoFactorCode" Label="@T("Authenticator code")" Autocomplete="one-time-code" @bind-Value="Input.TwoFactorCode" />
+            <CheckboxSlot Id="Input.RememberMachine" Label="@T("Remember this device")" @bind-Value="Input.RememberMachine" />
+            <ButtonSlot Page="AccountPage.LoginWith2fa" Text="@T("Log in")" />
+        </EditForm>
+    </ChildContent>
+</FrameSlot>
+
+@code {
+    [SupplyParameterFromForm] protected TwoFactorInput Input { get; set; } = default!;
+    [SupplyParameterFromQuery] protected bool RememberMe { get; set; }
+
+    protected override Task OnInitializedAsync()
+    {
+        Input ??= new();
+        return base.OnInitializedAsync();
+    }
+
+    protected async Task LogInAsync()
+    {
+        var code = Input.TwoFactorCode!.Replace(" ", "").Replace("-", "");
+        if (!Finish(await SignIn.TwoFactorAuthenticatorSignInAsync(code, RememberMe, Input.RememberMachine)))
+            Error = T("Invalid authenticator code.");
+    }
+
+    public class TwoFactorInput
+    {
+        [Required, StringLength(7, MinimumLength = 6, ErrorMessage = "The {0} must be {2} to {1} characters long."), Display(Name = "Authenticator code")]
+        public string? TwoFactorCode { get; set; }
+
+        public bool RememberMachine { get; set; }
+    }
+}
