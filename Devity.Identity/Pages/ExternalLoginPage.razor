@@ -22,12 +22,12 @@
 }
 
 @code {
+    /// <summary>Not read here: the provider's signed cookie decides. Still sent, because the template's page, which may run beside this one during a deployment, asks for it.</summary>
     internal const string CallbackAction = "LoginCallback";
 
     protected ExternalLoginInfo? Login { get; private set; }
 
     [SupplyParameterFromQuery] protected string? RemoteError { get; set; }
-    [SupplyParameterFromQuery] protected string? Action { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -43,13 +43,6 @@
         if (!IsGet)
         {
             Login = login;
-            return;
-        }
-
-        // Only the provider's callback leads here.
-        if (Action != CallbackAction)
-        {
-            Redirects.To("Account/Login");
             return;
         }
 
