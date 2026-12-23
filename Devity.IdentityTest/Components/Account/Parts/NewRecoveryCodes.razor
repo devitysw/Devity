@@ -1,0 +1,13 @@
+<h1>Recovery codes</h1>
+<p class="warning">Put these codes in a safe place. They are shown only now.</p>
+<ul class="recovery-codes">
+    @foreach (var recoveryCode in Codes)
+    {
+        <li><code>@recoveryCode</code></li>
+    }
+</ul>
+<a href="Account/Manage/TwoFactorAuthentication">Done</a>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Codes { get; set; } = [];
+}

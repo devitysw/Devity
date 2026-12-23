@@ -1,10 +1,10 @@
 # Devity.Identity
 
-The ASP.NET Core Identity account pages for Blazor Web Apps: login, registration, forgotten password, two-factor
-authentication, passkeys, external logins and account settings. The package has the pages and their behaviour; each app
-draws the blocks they are made of, so it keeps its own look.
+What the ASP.NET Core Identity account pages of a Blazor Web App do: login, registration, forgotten password, two-factor
+authentication, passkeys, external logins and account settings. The package has the behaviour and no markup. Each app
+writes its own pages, as it likes, and doesn't build until they have everything they need.
 
-`Devity.IdentityTest` in this repository is a complete small app that uses it.
+`Devity.IdentityTest` in this repository is a complete small app with all the pages. Copy them to start a new app.
 
 ## Setup
 
@@ -16,7 +16,6 @@ builder.Services.AddDevityIdentity<ApplicationUser>(o =>
         o.AppName = "My app";                                  // authenticator apps and e-mails show it
         o.Identity.SignIn.RequireConfirmedAccount = true;      // o.Identity is ASP.NET Core's IdentityOptions
         o.Identity.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
-        o.Draw<AccountField, MyField>();                       // the app's own blocks
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDevityAccountMail<ApplicationUser>(builder.Configuration);
@@ -28,82 +27,125 @@ app.MapDevityIdentity<ApplicationUser>();
 It registers Identity, its cookies, the authentication state and the token providers, so remove the app's own
 registrations of those.
 
-**2. Two pages** say where the account pages are and which layouts they have:
+**2. The pages**, one component for each address. Their folder's `_Imports.razor` has what they share:
 
 ```razor
-@page "/Account/{*Path}"
+@using Devity.Identity
+@using Devity.Identity.Pages
+@attribute [ExcludeFromInteractiveRouting]
 @layout AuthLayout
-@attribute [ExcludeFromInteractiveRouting]
-
-<DevityAccountPages TUser="ApplicationUser" Path="@Path" />
-
-@code { [Parameter] public string? Path { get; set; } }
-```
-
-```razor
-@page "/Account/Manage/{*Path}"
-@layout ManageLayout
-@attribute [Authorize]
-@attribute [ExcludeFromInteractiveRouting]
-
-<DevityAccountPages TUser="ApplicationUser" Path="@($"Manage/{Path}")" />
-
-@code { [Parameter] public string? Path { get; set; } }
 ```
 
 **3. `Routes.razor`** can use the package's `<RedirectToLogin />` for `NotAuthorized`.
 
 The script for passkeys loads by itself. Remove the template's `PasskeySubmit.razor.js` from `App.razor`.
 
-## Look
+## Writing a page
 
-A block is a component that inherits one of these and is registered with `o.Draw<TBlock, TComponent>()`. A block that
-isn't replaced is plain HTML with class names starting with `account-`.
-
-| Block | What it is |
-| --- | --- |
-| `AccountFrame` | A signed-out page: title, status, content, external logins, links |
-| `AccountSection` | A card or heading with content on a page under `/Account/Manage` |
-| `AccountField` | A text field: `@Input("css")` and `@Error("css")` render the working parts |
-| `AccountCheckbox` | A checkbox, with the same two parts |
-| `AccountButton` | A button or a link that looks like one: `@Element("css")` renders the right one |
-| `AccountStatus` | The result of the last action |
-| `AccountNotice` | Something to know before going on |
-| `AccountItem` | One passkey, external login or setting with its buttons |
-| `AccountRecoveryCodes` | The recovery codes |
-| `AccountAuthenticatorKey` | The QR code and key for an authenticator app |
+A page inherits its class from the package and has only markup:
 
 ```razor
-@inherits AccountField
+@page "/Account/ForgotPassword"
+@inherits ForgotPasswordPage<ApplicationUser>
 
-<div class="mb-3">
-    <label for="@Id">@Label</label>
-    @Input("form-control")
-    @Error("text-danger")
-</div>
+<h1>Forgot your password?</h1>
+<MyStatus Value="Status" />
+
+<AccountForm For="SendForm" class="my-form">
+    <label for="email">E-mail</label>
+    <InputText id="email" @bind-Value="Input.Email" />
+    <ValidationMessage For="() => Input.Email" />
+    <button type="submit">Send the link</button>
+</AccountForm>
 ```
 
-`FormClass`, `TextClass` and `ActionsClass` set the class of forms, paragraphs and groups of buttons. `TitleFormat` sets
-the tab's title, such as `"{0} - My app"`.
+- `<AccountForm For="...">` is a working form: its name, validation, antiforgery token and hidden fields. Other attributes
+  go to the `<form>`. When the form doesn't apply, for example because the browser isn't remembered, it is null and
+  nothing renders.
+- `<PasskeyButton For="...">` logs in with a passkey or adds one. It goes inside an `AccountForm`. It renders nothing when
+  passkeys are off.
+- `Status` is the result of the last action, or null: `Status.Text` and `Status.IsError`.
+- Addresses such as `RegisterUrl` or `ForgotPasswordUrl` are null when the app doesn't offer the thing. Leave the link out
+  then.
+- Fields are ordinary `InputText` and `InputCheckbox` components bound to `Input`.
 
-## Replacing a page
+Everything can be in components of the app, such as a text field, a card or a list of recovery codes.
 
-A page of the app with an exact address, such as `@page "/Account/Manage/AccessTokens"` or `@page "/Account/Login"`,
-wins over the package's. To change only the markup of a page, inherit it: `@inherits LoginPage<ApplicationUser>`.
+## What every app must have
+
+The build fails when an app on `Devity.Sdk` doesn't have
+
+- **DEVITY009**: every page, at the address below, inheriting the class below, with
+  `@attribute [ExcludeFromInteractiveRouting]`;
+- **DEVITY010**: every part of each page, somewhere in its markup or in the app's components that it uses. For the pages
+  with fields, that includes a field for every property of the form's model, also the ones the app added.
+
+It checks that a part is used, not how it looks or whether it can be seen.
+
+| Address | Class | Parts | Only with |
+| --- | --- | --- | --- |
+| `/Account/AccessDenied` | `AccessDeniedPage` | |  |
+| `/Account/ConfirmEmail` | `ConfirmEmailPage<TUser>` | `ResendConfirmationUrl`, `Status` | e-mail |
+| `/Account/ConfirmEmailChange` | `ConfirmEmailChangePage<TUser>` | `Status` | e-mail |
+| `/Account/ExternalLogin` | `ExternalLoginPage<TUser, TInput>` | `Input.*` (registration), `ProviderName` (registration), `RegisterForm` (registration), `Status` | external logins |
+| `/Account/ForgotPassword` | `ForgotPasswordPage<TUser>` | `Input.*`, `SendForm`, `Status` | e-mail |
+| `/Account/ForgotPasswordConfirmation` | `ForgotPasswordConfirmationPage` | | e-mail |
+| `/Account/InvalidPasswordReset` | `InvalidPasswordResetPage` | | e-mail |
+| `/Account/InvalidUser` | `InvalidUserPage` | `Status` | |
+| `/Account/Lockout` | `LockoutPage` | |  |
+| `/Account/Login` | `LoginPage<TUser>` | `ExternalLogins` (external logins), `ForgotPasswordUrl` (e-mail), `Input.*`, `LogInForm`, `Passkey` (passkeys), `RegisterUrl` (registration), `ResendConfirmationUrl` (e-mail), `Status` | |
+| `/Account/LoginWith2fa` | `LoginWith2faPage<TUser>` | `Input.*`, `LogInForm`, `RecoveryCodeUrl`, `Status` | |
+| `/Account/LoginWithRecoveryCode` | `LoginWithRecoveryCodePage<TUser>` | `Input.*`, `LogInForm`, `Status` | |
+| `/Account/Register` | `RegisterPage<TUser, TInput>` | `ExternalLogins` (external logins), `Input.*` (registration), `LogInUrl`, `PasswordLength`, `RegisterForm`, `Status` | registration |
+| `/Account/RegisterConfirmation` | `RegisterConfirmationPage<TUser>` | `DevelopmentLink`, `ResendConfirmationUrl`, `Status` | e-mail |
+| `/Account/ResendEmailConfirmation` | `ResendEmailConfirmationPage<TUser>` | `Input.*`, `SendForm`, `Status` | e-mail |
+| `/Account/ResetPassword` | `ResetPasswordPage<TUser>` | `Input.*`, `PasswordLength`, `ResetForm`, `Status` | e-mail |
+| `/Account/ResetPasswordConfirmation` | `ResetPasswordConfirmationPage` | | e-mail |
+| `/Account/Manage` | `ProfilePage<TUser>` | `Input.*`, `SaveForm`, `Status`, `UserName` | |
+| `/Account/Manage/ChangePassword` | `ChangePasswordPage<TUser>` | `ChangeForm`, `Input.*`, `PasswordLength`, `Status` | |
+| `/Account/Manage/DeletePersonalData` | `DeletePersonalDataPage<TUser>` | `DeleteForm`, `Input.*`, `NeedsPassword`, `Status` | |
+| `/Account/Manage/Disable2fa` | `Disable2faPage<TUser>` | `Status`, `TurnOffForm` | |
+| `/Account/Manage/Email` | `EmailPage<TUser>` | `ChangeForm` (e-mail), `Email`, `Input.*` (e-mail), `IsConfirmed`, `SendVerificationForm` (e-mail), `Status` | |
+| `/Account/Manage/EnableAuthenticator` | `EnableAuthenticatorPage<TUser>` | `Input.*`, `Key`, `QrCode`, `RecoveryCodes`, `Status`, `VerifyForm` | |
+| `/Account/Manage/ExternalLogins` | `ExternalLoginsPage<TUser>` | `Logins`, `Others`, `Status` | external logins |
+| `/Account/Manage/GenerateRecoveryCodes` | `GenerateRecoveryCodesPage<TUser>` | `GenerateForm`, `RecoveryCodes`, `Status` | |
+| `/Account/Manage/Passkeys` | `PasskeysPage<TUser>` | `AddForm`, `AddPasskey`, `Passkeys`, `Status` | passkeys |
+| `/Account/Manage/PersonalData` | `PersonalDataPage<TUser>` | `DeleteUrl`, `DownloadForm`, `Status` | |
+| `/Account/Manage/RenamePasskey/{Id}` | `RenamePasskeyPage<TUser>` | `Input.*`, `RenameForm`, `Status` | passkeys |
+| `/Account/Manage/ResetAuthenticator` | `ResetAuthenticatorPage<TUser>` | `ResetForm`, `Status` | |
+| `/Account/Manage/SetPassword` | `SetPasswordPage<TUser>` | `Input.*`, `PasswordLength`, `SetForm`, `Status` | external logins |
+| `/Account/Manage/TwoFactorAuthentication` | `TwoFactorAuthenticationPage<TUser>` | `CanTrack`, `ForgetBrowserForm`, `IsEnabled`, `NewRecoveryCodesUrl`, `RecoveryCodesLeft`, `ResetUrl`, `SetUpUrl`, `Status`, `TurnOffUrl` | |
+
+A new page or part in a later version of the package fails the build of the apps that don't have it, so an automatic
+update waits for somebody to add it.
+
+**Going without a feature.** An app without passkeys, external logins, registration or e-mail says so once, and its pages
+and parts aren't required:
+
+```csharp
+[assembly: WithoutAccountFeature(AccountFeature.Passkeys, "Identity schema version 2 has no table for them")]
+```
+
+The app doesn't start when that feature is on after all.
+
+**Going without one page or part.** `[SuppressMessage]` with a reason on the page:
+`@attribute [System.Diagnostics.CodeAnalysis.SuppressMessage("Devity", "DEVITY010", Justification = "…")]`.
 
 ## Registration
 
 - `o.RegistrationOpen = false` closes it, also for external logins.
-- `o.RegisterWith<MyInput, MyFields>()` adds fields: `MyInput : RegisterInput` holds and validates them,
-  `MyFields : RegisterFields<MyInput>` draws them.
+- To ask for more, inherit `RegisterInput` and name the type on both pages that make accounts:
+  `@inherits RegisterPage<ApplicationUser, MyInput>` and `@inherits ExternalLoginPage<ApplicationUser, MyInput>`. The
+  build then fails until both have the new fields.
 - `AccountEvents<TUser>` runs the app's code: `RefuseAsync` (an allow-list), `CreatingAsync` (copy the fields to the
   user), `CreatedAsync` (make a profile, store consents). Register it with
   `AddScoped<AccountEvents<ApplicationUser>, MyAccountEvents>()`.
 
 ## Texts
 
-English and Slovak are built in and follow the request's UI culture; `o.Culture = "sk"` fixes one language.
-`o.Texts["Log in"] = "Sign in"` replaces a single text. Validation messages and Identity's own errors are translated too.
+The pages' own texts are the app's. The messages from the package (`Status`, validation, Identity's errors and the
+e-mails) are in English and Slovak and follow the request's UI culture; `o.Culture = "sk"` fixes one language.
+`o.Texts["The passkey was saved."] = "..."` replaces a single message.
 
 ## E-mail
 

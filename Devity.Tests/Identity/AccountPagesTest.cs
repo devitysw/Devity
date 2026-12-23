@@ -501,12 +501,12 @@ public class AccountPagesTest
 
         // Turn it on.
         await browser.GoAsync("/Account/Manage/EnableAuthenticator");
-        Assert.That(browser.Page.QuerySelector(".account-qr-code svg"), Is.Not.Null);
+        Assert.That(browser.Page.QuerySelector(".qr-code svg"), Is.Not.Null);
         var key = browser.Page.QuerySelector("main code")!.TextContent;
         await browser.SubmitAsync("send-code", new() { ["Input.Code"] = "000000" });
         Assert.That(browser.Alert, Is.EqualTo("The verification code is not valid."));
         await browser.SubmitAsync("send-code", new() { ["Input.Code"] = Totp.Code(key) });
-        var codes = browser.Page.QuerySelectorAll(".account-recovery-codes code").Select(e => e.TextContent).ToArray();
+        var codes = browser.Page.QuerySelectorAll(".recovery-codes code").Select(e => e.TextContent).ToArray();
         Assert.That(codes, Has.Length.EqualTo(10), browser.Text);
 
         // Log in with a code, and have this device remembered.
@@ -536,7 +536,7 @@ public class AccountPagesTest
         // New recovery codes, then off again.
         await browser.GoAsync("/Account/Manage/GenerateRecoveryCodes");
         await browser.SubmitAsync("generate-recovery-codes");
-        Assert.That(browser.Page.QuerySelectorAll(".account-recovery-codes code").Select(e => e.TextContent), Has.No.Member(codes[1]).And.Exactly(10).Items);
+        Assert.That(browser.Page.QuerySelectorAll(".recovery-codes code").Select(e => e.TextContent), Has.No.Member(codes[1]).And.Exactly(10).Items);
         await browser.GoAsync("/Account/Manage/Disable2fa");
         await browser.SubmitAsync("disable-2fa");
         Assert.That(browser.Alert, Is.EqualTo("Two-factor authentication is off."));
@@ -584,12 +584,14 @@ public class AccountPagesTest
         Assert.That(browser.Text, Does.Contain("Unnamed passkey"));
 
         await browser.SubmitAsync("update-passkey-AQID", new() { ["Action"] = "rename" });
-        Assert.That(browser.Path, Is.EqualTo("/Account/Manage/RenamePasskey/AQID"));
+        Assert.That(browser.Path, Is.EqualTo("/Account/Manage/RenamePasskey/AQID"), "The template's form still works.");
+        await browser.GoAsync("/Account/Manage/Passkeys");
+        await browser.GoAsync("/" + browser.Page.QuerySelector("a[href*='RenamePasskey']")!.GetAttribute("href"));
         await browser.SubmitAsync("rename-passkey", new() { ["Input.Name"] = "My phone" });
         Assert.That(browser.Alert, Is.EqualTo("The passkey was saved."));
         Assert.That(browser.Text, Does.Contain("My phone"));
 
-        await browser.SubmitAsync("update-passkey-AQID", new() { ["Action"] = "delete" });
+        await browser.SubmitAsync("update-passkey-AQID");
         Assert.That(browser.Text, Does.Contain("You have no passkeys yet."));
 
         await browser.GoAsync("/Account/Manage/RenamePasskey/AQID");
@@ -614,6 +616,20 @@ public class AccountPagesTest
     }
 
     [Test]
+    public async Task Passkeys_AtTheLimit_SaySo_AndOfferNoMore()
+    {
+        using var app = new SampleApp(o => o.MaxPasskeys = 1);
+        await app.AddUserAsync();
+        await app.WithUsersAsync(async users => await users.AddOrUpdatePasskeyAsync((await users.FindByEmailAsync(Email))!,
+            new UserPasskeyInfo([1, 2, 3], [4], DateTimeOffset.UtcNow, 0, null, true, false, false, [], [])));
+        var browser = await app.LogInAsync();
+        await browser.GoAsync("/Account/Manage/Passkeys");
+
+        Assert.That(browser.Alert, Does.StartWith("You can't have more passkeys."));
+        Assert.That(browser.Page.QuerySelector("passkey-submit"), Is.Null);
+    }
+
+    [Test]
     public async Task Passkeys_WhenOff_AreNowhere()
     {
         using var app = new SampleApp(o => o.Passkeys = false);
@@ -623,8 +639,11 @@ public class AccountPagesTest
         Assert.That(browser.Page.QuerySelector("passkey-submit"), Is.Null);
 
         browser = await app.LogInAsync();
-        await browser.GoAsync("/Account/Manage/Passkeys");
-        Assert.That(browser.Status, Is.EqualTo(HttpStatusCode.NotFound));
+        foreach (var page in new[] { "Passkeys", "RenamePasskey/AQID" })
+        {
+            await browser.GoAsync("/Account/Manage/" + page);
+            Assert.That(browser.Status, Is.EqualTo(HttpStatusCode.NotFound), page);
+        }
     }
 
     // ---- External logins
@@ -689,7 +708,7 @@ public class AccountPagesTest
     // ---- Addresses and compatibility
 
     [Test]
-    public async Task AnAppsOwnPage_WinsOverThePackages()
+    public async Task AnAppsOtherPages_WorkAmongThem()
     {
         using var app = new SampleApp();
         await app.AddUserAsync();
@@ -743,6 +762,16 @@ public class AccountPagesTest
 
         var names = browser.Form(form).QuerySelectorAll("input").Select(input => input.GetAttribute("name")).ToArray();
         Assert.That(names, Is.SupersetOf(fields.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+    }
+
+    [TestCase("/Account/Manage")]
+    [TestCase("/Account/Manage/PersonalData")]
+    public async Task Settings_AreOnlyForSignedInUsers(string url)
+    {
+        using var app = new SampleApp();
+        var browser = app.Open();
+        await browser.GoAsync(url);
+        Assert.That(browser.Path, Is.EqualTo("/Account/Login"), "Without [Authorize] in the app: the package's base class has it.");
     }
 
     [Test]

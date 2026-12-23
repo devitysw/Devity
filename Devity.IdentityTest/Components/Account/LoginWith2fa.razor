@@ -1,0 +1,13 @@
+@page "/Account/LoginWith2fa"
+@inherits LoginWith2faPage<SampleUser>
+
+<PageTitle>Two-factor authentication - Devity sample</PageTitle>
+
+<h1>Two-factor authentication</h1>
+<StatusLine Value="Status" />
+<AccountForm For="LogInForm">
+    <Field Id="TwoFactorCode" Label="Authenticator code" autocomplete="one-time-code" @bind-Value="Input.TwoFactorCode" />
+    <label><InputCheckbox @bind-Value="Input.RememberMachine" /> Remember this device</label>
+    <button>Log in</button>
+</AccountForm>
+<a href="@RecoveryCodeUrl">Log in with a recovery code</a>

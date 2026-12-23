@@ -62,12 +62,14 @@ no CI minutes:
 | DEVITY006 (warning) | not call `app.UseHttpsRedirection()` itself: `UseDevityDefaults` redirects when the app serves https, and behind nginx the call only logs "Failed to determine the https port". `o.HttpsRedirection = false` keeps the app's own |
 | DEVITY007 (warning) | give every page that sets its own `@rendermode` its own `<DevityErrorBoundary>`: such a page is its own interactive root, so the layout's boundary, rendered statically, never sees its errors. Wrap a child component that holds the page's logic (the boundary catches its descendants, not the page's own lifecycle), or make interactivity app-wide with `<Routes @rendermode="…" />` |
 | DEVITY008 (warning) | pass `mysql => mysql.EnableDevityRetryOnFailure()` (Devity.Hosting; or the app's own `ExecutionStrategy`) to every `UseMySql`: while MySQL restarts, for example in the nightly NixOS upgrade, queries then wait and retry instead of failing with "Unable to connect to any of the specified MySQL hosts". The provider's `EnableRetryOnFailure()` is not enough: it does not retry a connection lost in the middle of a request. With retries on, EF refuses a transaction the app opens itself outside the strategy: run such code through `db.Database.CreateExecutionStrategy().ExecuteAsync(…)` |
+| DEVITY009 | (with Devity.Identity) have every account page, on the package's class: see [What every app must have](../Devity.Identity/README.md#what-every-app-must-have) |
+| DEVITY010 | (with Devity.Identity) use every part of each account page, such as the passkey button on the login page |
 
 The Blazor rules (002-005, 007) apply only with `DevityBlazor` on. Setting `o.ErrorPath` or `o.NotFoundPath` to `null`
 switches its page off and its check with it. The pages, the dialog's markup and the error template stay the app's
 own design; the checks only make sure they exist.
 
-DEVITY001-005 are errors. To switch one off, say why next to it: `<NoWarn>$(NoWarn);DEVITY005</NoWarn>` in the project, or
+DEVITY001-005, 009 and 010 are errors. To switch one off, say why next to it: `<NoWarn>$(NoWarn);DEVITY005</NoWarn>` in the project, or
 `@attribute [System.Diagnostics.CodeAnalysis.SuppressMessage("Devity", "DEVITY005", Justification = "…")]` on one
 layout. `<DevityAppChecks>false</DevityAppChecks>` switches all of them off.
 
@@ -75,7 +77,9 @@ At run time, `UseDevityDefaults` checks what the build cannot see: that both pag
 visitor can open (a fallback authorization policy set in code would send them to the login page). Outside
 Development a problem makes `/healthz` unhealthy, so the deploy never goes live, and is logged at startup.
 
-New rules arrive as warnings in a minor release (apps automerge those) and become errors only in the next major.
+New rules arrive as warnings in a minor release (apps automerge those) and become errors only in the next major. DEVITY009
+and 010 are the exception: a new page or part in Devity.Identity fails the build of the apps without it, so the update
+waits instead of merging by itself.
 
 ## Package versions
 

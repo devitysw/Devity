@@ -7,7 +7,7 @@ Projects in this repo:
 - `Devity.Extensions`: general-purpose C# extension methods and lightweight helpers.
 - `Devity.Blazor`: reusable Blazor UI components.
 - `Devity.Mailing`: a thin MailKit-based abstraction for template-driven email sending.
-- `Devity.Identity`: the ASP.NET Core Identity account pages for Blazor (login, registration, 2FA, passkeys, ...), drawn with each app's own components.
+- `Devity.Identity`: the ASP.NET Core Identity account pages for Blazor (login, registration, 2FA, passkeys, ...) without the markup: each app writes its own pages, and the build fails when one is incomplete.
 - `Devity.Payout`: a wrapper around the Payout API.
 - `Devity.Hosting`: for ASP.NET Core apps deployed blue/green: whether this copy is live, background jobs that never run in two copies at once, `/healthz` with a database check, and `OwnServer` for calls to the app's own server (port or Unix socket).
 - `Devity.Hosting.SignalR`: connect a SignalR client to the app's own hub, also when Kestrel listens on a Unix socket.

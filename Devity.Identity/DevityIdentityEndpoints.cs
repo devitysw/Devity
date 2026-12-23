@@ -1,6 +1,5 @@
-using System.Security.Claims;
+using System.Reflection;
 using System.Text.Json;
-using Devity.Identity.Pages;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -17,6 +16,11 @@ namespace Devity.Identity;
 
 public static class DevityIdentityEndpoints
 {
+    /// <summary>Not read by the package. Still sent, because the template's page, which may run beside it during a deployment, asks for it.</summary>
+    private const string LoginCallback = "LoginCallback";
+
+    internal const string LinkLoginCallback = "LinkLoginCallback";
+
     /// <summary>
     /// Maps what the account pages post to: logout, external logins, passkey prompts and the personal data download.
     /// Call it once, next to <c>MapRazorComponents</c>.
@@ -26,6 +30,7 @@ public static class DevityIdentityEndpoints
     {
         var options = endpoints.ServiceProvider.GetRequiredService<DevityIdentityOptions>();
         RequireMail<TUser>(endpoints.ServiceProvider, options);
+        CheckMissingFeatures<TUser>(endpoints.ServiceProvider, options);
 
         var account = endpoints.MapGroup("/Account");
 
@@ -35,7 +40,7 @@ public static class DevityIdentityEndpoints
             var callback = UriHelper.BuildRelative(context.Request.PathBase, "/Account/ExternalLogin", QueryString.Create(new Dictionary<string, string?>
             {
                 ["ReturnUrl"] = returnUrl,
-                ["Action"] = ExternalLoginPage<TUser, RegisterInput>.CallbackAction,
+                ["Action"] = LoginCallback,
             }));
             return TypedResults.Challenge(signIn.ConfigureExternalAuthenticationProperties(provider, callback), [provider]);
         });
@@ -54,7 +59,7 @@ public static class DevityIdentityEndpoints
             await context.SignOutAsync(IdentityConstants.ExternalScheme);
 
             var callback = UriHelper.BuildRelative(context.Request.PathBase, "/Account/Manage/ExternalLogins",
-                QueryString.Create("Action", ExternalLoginsPage<TUser>.CallbackAction));
+                QueryString.Create("Action", LinkLoginCallback));
             return TypedResults.Challenge(
                 signIn.ConfigureExternalAuthenticationProperties(provider, callback, signIn.UserManager.GetUserId(context.User)), [provider]);
         });
@@ -140,5 +145,31 @@ public static class DevityIdentityEndpoints
             throw new InvalidOperationException(
                 "New accounts must be confirmed (Identity.SignIn), but the app can't send e-mail. Call AddDevityAccountMail, "
                 + "register an IAccountMail or IEmailSender, or turn the confirmation off.");
+    }
+
+    /// <summary>A feature the app says it doesn't have must be off: its pages may not exist.</summary>
+    private static void CheckMissingFeatures<TUser>(IServiceProvider services, DevityIdentityOptions options)
+        where TUser : class
+    {
+        var app = Assembly.Load(new AssemblyName(services.GetRequiredService<IHostEnvironment>().ApplicationName));
+        using var scope = services.CreateScope();
+
+        foreach (var without in app.GetCustomAttributes<WithoutAccountFeatureAttribute>())
+        {
+            var fix = without.Feature switch
+            {
+                AccountFeature.Passkeys when options.UsePasskeys => "set o.Passkeys = false",
+                AccountFeature.Registration when options.RegistrationOpen => "set o.RegistrationOpen = false",
+                AccountFeature.Email when scope.ServiceProvider.GetRequiredService<AccountMailer<TUser>>().Available => "don't register a mail service for it",
+                AccountFeature.ExternalLogins when scope.ServiceProvider.GetRequiredService<SignInManager<TUser>>()
+                    .GetExternalAuthenticationSchemesAsync().GetAwaiter().GetResult().Any() => "remove the external logins",
+                _ => null,
+            };
+
+            if (fix is not null)
+                throw new InvalidOperationException(
+                    $"The app has [assembly: WithoutAccountFeature(AccountFeature.{without.Feature})], but the feature is on: {fix}, "
+                    + "or remove the attribute and add the pages that the build then asks for.");
+        }
     }
 }

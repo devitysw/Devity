@@ -1,9 +1,0 @@
-@inherits AccountNotice
-
-<div class="account-notice account-notice-@Kind.ToString().ToLowerInvariant()" role="note">
-    @if (Title is not null)
-    {
-        <strong>@Title</strong>
-    }
-    @ChildContent
-</div>

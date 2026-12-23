@@ -1,0 +1,13 @@
+@page "/Account/Manage/Email"
+@inherits EmailPage<SampleUser>
+
+<PageTitle>Email - Devity sample</PageTitle>
+
+<h1>Email</h1>
+<StatusLine Value="Status" />
+<p>@Email @(IsConfirmed ? "✓" : "(not confirmed)")</p>
+<AccountForm For="SendVerificationForm"><button>Send verification email</button></AccountForm>
+<AccountForm For="ChangeForm">
+    <Field Id="NewEmail" Label="New email" type="email" autocomplete="email" @bind-Value="Input.NewEmail" />
+    <button>Change email</button>
+</AccountForm>

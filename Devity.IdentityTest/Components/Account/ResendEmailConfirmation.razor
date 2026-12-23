@@ -1,0 +1,11 @@
+@page "/Account/ResendEmailConfirmation"
+@inherits ResendEmailConfirmationPage<SampleUser>
+
+<PageTitle>Resend email confirmation - Devity sample</PageTitle>
+
+<h1>Resend email confirmation</h1>
+<StatusLine Value="Status" />
+<AccountForm For="SendForm">
+    <Field Id="Email" Label="Email" type="email" autocomplete="username" @bind-Value="Input.Email" />
+    <button>Resend</button>
+</AccountForm>

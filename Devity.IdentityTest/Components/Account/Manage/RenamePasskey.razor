@@ -1,0 +1,11 @@
+@page "/Account/Manage/RenamePasskey/{Id}"
+@inherits RenamePasskeyPage<SampleUser>
+
+<PageTitle>Name your passkey - Devity sample</PageTitle>
+
+<h1>Name your passkey</h1>
+<StatusLine Value="Status" />
+<AccountForm For="RenameForm">
+    <Field Id="Name" Label="Passkey name" @bind-Value="Input.Name" />
+    <button>Save</button>
+</AccountForm>

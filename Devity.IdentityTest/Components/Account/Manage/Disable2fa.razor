@@ -1,0 +1,9 @@
+@page "/Account/Manage/Disable2fa"
+@inherits Disable2faPage<SampleUser>
+
+<PageTitle>Turn off two-factor authentication - Devity sample</PageTitle>
+
+<h1>Turn off two-factor authentication</h1>
+<StatusLine Value="Status" />
+<p class="warning">Your account will only be protected by your password.</p>
+<AccountForm For="TurnOffForm"><button class="danger">Turn off</button></AccountForm>

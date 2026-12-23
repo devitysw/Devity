@@ -1,0 +1,60 @@
+@namespace Devity.Identity
+@* A form of an account page. Attributes such as class go to the form element. Nothing when the form isn't offered. *@
+@if (For is null)
+{
+}
+else if (For.Action is not null)
+{
+    <form action="@For.Action" method="post" @attributes="Attributes">
+        <AntiforgeryToken />
+        @HiddenFields
+        @ChildContent
+    </form>
+}
+else if (_context is not null)
+{
+    <EditForm EditContext="_context" FormName="@For.Name" OnSubmit="SubmitAsync" method="post" @attributes="Attributes">
+        <AccountValidation Skip="For.Skip" />
+        @HiddenFields
+        @ChildContent
+    </EditForm>
+}
+else
+{
+    <form @formname="@For.Name" @onsubmit="() => For.Submit.InvokeAsync()" method="post" @attributes="Attributes">
+        <AntiforgeryToken />
+        @HiddenFields
+        @ChildContent
+    </form>
+}
+
+@code {
+    private EditContext? _context;
+
+    /// <summary>The page's form; null renders nothing.</summary>
+    [Parameter, EditorRequired] public AccountFormInfo? For { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private RenderFragment HiddenFields => @<text>
+        @foreach (var (name, value) in For!.Hidden)
+        {
+            <input type="hidden" name="@name" value="@value" />
+        }
+    </text>;
+
+    protected override void OnParametersSet()
+    {
+        if (For?.Model is null)
+            _context = null;
+        else if (!ReferenceEquals(_context?.Model, For.Model))
+            _context = new EditContext(For.Model);
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (For!.NeedsValidation?.Invoke() == false || _context!.Validate())
+            await For.Submit.InvokeAsync();
+    }
+}

@@ -1,9 +1,7 @@
 using Devity.Hosting;
 using Devity.Identity;
-using Devity.Identity.Blocks;
 using Devity.IdentityTest;
 using Devity.IdentityTest.Components;
-using Devity.IdentityTest.Components.Account;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,14 +18,11 @@ builder.Services.AddDbContext<SampleContext>(o =>
 builder.Services.AddDevityIdentity<SampleUser>(o =>
     {
         o.AppName = "Devity sample";
-        o.TitleFormat = "{0} - Devity sample";
         o.Identity.SignIn.RequireConfirmedAccount = true;
         o.Identity.Password.RequiredLength = 8;
         o.Identity.Password.RequireUppercase = false;
         o.Identity.Password.RequireNonAlphanumeric = false;
         o.Identity.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
-        o.Draw<AccountButton, SampleButton>();
-        o.RegisterWith<SampleRegisterInput, SampleRegisterFields>();
     })
     .AddEntityFrameworkStores<SampleContext>()
     .AddDevityAccountMail<SampleUser>(builder.Configuration);

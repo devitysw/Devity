@@ -5,7 +5,7 @@ namespace Devity.Identity;
 
 /// <summary>A new account, before or after it is saved.</summary>
 /// <param name="User">The user. Set the app's own properties in <see cref="AccountEvents{TUser}.CreatingAsync"/>.</param>
-/// <param name="Input">What was filled in; the app's own type when it uses <see cref="DevityIdentityOptions.RegisterWith{TInput, TFields}"/>.</param>
+/// <param name="Input">What was filled in; the app's own type when its register page has one.</param>
 /// <param name="HttpContext">The request.</param>
 /// <param name="ExternalLogin">The external login the account is made with, or null for one with a password.</param>
 public sealed record NewAccount<TUser>(TUser User, RegisterInput Input, HttpContext HttpContext, ExternalLoginInfo? ExternalLogin);

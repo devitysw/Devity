@@ -1,0 +1,15 @@
+@page "/Account/RegisterConfirmation"
+@inherits RegisterConfirmationPage<SampleUser>
+
+<PageTitle>Confirm your email - Devity sample</PageTitle>
+
+<h1>Confirm your email</h1>
+<StatusLine Value="Status" />
+@if (DevelopmentLink is not null)
+{
+    <p>Development only, because no mail is set up: <a href="@DevelopmentLink">confirm the account</a>.</p>
+}
+@if (ResendConfirmationUrl is not null)
+{
+    <a href="@ResendConfirmationUrl">Resend email confirmation</a>
+}
