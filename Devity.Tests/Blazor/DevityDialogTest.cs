@@ -773,6 +773,39 @@ public class DevityDialogTest
     }
 
     [Test]
+    public async Task CloseAfterThePageWasLeftDoesNotCallTheDisposedScript()
+    {
+        using var ctx = new Bunit.TestContext();
+        var cut = RenderDialog(ctx);
+        var dialog = cut.Instance;
+        await cut.InvokeAsync(dialog.Show);
+        var imports = ImportsOf(ctx, DialogModule);
+
+        // As when the user navigates away while the confirmed action still runs, and it closes the dialog after.
+        ctx.DisposeComponents();
+        await ctx.Renderer.Dispatcher.InvokeAsync(dialog.Close);
+
+        Assert.That(ctx.JSInterop.Invocations.Count(i => i.Identifier == "returnFocus"), Is.Zero);
+        Assert.That(ImportsOf(ctx, DialogModule), Is.EqualTo(imports));
+        Assert.That(dialog.IsOpen, Is.False);
+    }
+
+    [Test]
+    public async Task CloseStillClosesWhenTheScriptIsDisposedMeanwhile()
+    {
+        using var ctx = new Bunit.TestContext();
+        var cut = RenderDialog(ctx);
+        var module = ctx.JSInterop.SetupModule(DialogModule);
+        module.Mode = JSRuntimeMode.Loose;
+        module.SetupVoid("returnFocus", _ => true).SetException(new ObjectDisposedException("JSObjectReference"));
+        await cut.InvokeAsync(cut.Instance.Show);
+
+        await cut.InvokeAsync(cut.Instance.Close);
+
+        Assert.That(cut.Instance.IsOpen, Is.False);
+    }
+
+    [Test]
     public async Task ShowAndCloseWorkWhilePrerendering()
     {
         using var ctx = new Bunit.TestContext();
