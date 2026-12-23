@@ -1,0 +1,9 @@
+@page "/Account/Manage/ResetAuthenticator"
+@inherits ResetAuthenticatorPage<SampleUser>
+
+<PageTitle>Reset the authenticator app - Devity sample</PageTitle>
+
+<h1>Reset the authenticator app</h1>
+<StatusLine Value="Status" />
+<p class="warning">Your authenticator app will stop working, and two-factor authentication is off until you set the app up again.</p>
+<AccountForm For="ResetForm"><button class="danger">Reset</button></AccountForm>

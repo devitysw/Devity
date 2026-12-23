@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The production-readiness checks of Devity.Sdk (DEVITY001-005). Not a package of its own: Devity.Sdk carries the
+    The production-readiness checks of Devity.Sdk (DEVITY001-010). Not a package of its own: Devity.Sdk carries the
     assembly in its analyzers/ folder and adds it to every app (Sdk.targets). See Devity.Sdk/README.md.
   -->
   <PropertyGroup>

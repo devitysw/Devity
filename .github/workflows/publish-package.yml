@@ -22,6 +22,7 @@ on:
           - Blazor
           - Extensions
           - Mailing
+          - Identity
           - Payout
           - Hosting
           - Hosting.SignalR

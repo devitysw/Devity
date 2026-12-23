@@ -1,0 +1,20 @@
+@page "/Account/Manage/EnableAuthenticator"
+@inherits EnableAuthenticatorPage<SampleUser>
+
+<PageTitle>Set up an authenticator app - Devity sample</PageTitle>
+
+<StatusLine Value="Status" />
+@if (RecoveryCodes is not null)
+{
+    <NewRecoveryCodes Codes="RecoveryCodes" />
+    return;
+}
+
+<h1>Set up an authenticator app</h1>
+<p>Scan the code with an authenticator app, or type the key into it. Then enter the code that the app shows.</p>
+<div class="qr-code" role="img" aria-label="QR code for the authenticator app">@QrCode</div>
+<p><code>@Key</code></p>
+<AccountForm For="VerifyForm">
+    <Field Id="Code" Label="Verification code" autocomplete="one-time-code" @bind-Value="Input.Code" />
+    <button>Verify</button>
+</AccountForm>

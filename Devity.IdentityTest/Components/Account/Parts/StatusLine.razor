@@ -1,0 +1,8 @@
+@if (Value is not null)
+{
+    <div class="status @(Value.IsError ? "error" : null)" role="alert">@Value.Text</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public AccountStatus? Value { get; set; }
+}

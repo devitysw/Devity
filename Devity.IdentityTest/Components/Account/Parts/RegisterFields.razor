@@ -1,0 +1,8 @@
+@* The app's own registration fields, for both ways of making an account. *@
+<Field Id="FullName" Label="Full name" autocomplete="name" @bind-Value="Input.FullName" />
+<label><InputCheckbox @bind-Value="Input.AcceptTerms" /> I accept the terms</label>
+<ValidationMessage For="() => Input.AcceptTerms" />
+
+@code {
+    [Parameter, EditorRequired] public SampleRegisterInput Input { get; set; } = default!;
+}

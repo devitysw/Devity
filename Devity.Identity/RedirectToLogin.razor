@@ -1,0 +1,7 @@
+@* For the NotAuthorized part of the app's Routes.razor. *@
+@inject NavigationManager Navigation
+
+@code {
+    protected override void OnInitialized() =>
+        Navigation.NavigateTo($"Account/Login?ReturnUrl={Uri.EscapeDataString(Navigation.Uri)}", forceLoad: true);
+}

@@ -1,0 +1,15 @@
+@page "/Account/Manage/DeletePersonalData"
+@inherits DeletePersonalDataPage<SampleUser>
+
+<PageTitle>Delete your account - Devity sample</PageTitle>
+
+<h1>Delete your account</h1>
+<StatusLine Value="Status" />
+<p class="warning">Your account and its data will be removed for good. This can't be undone.</p>
+<AccountForm For="DeleteForm">
+    @if (NeedsPassword)
+    {
+        <Field Id="Password" Label="Password" type="password" autocomplete="current-password" @bind-Value="Input.Password" />
+    }
+    <button class="danger">Delete my account</button>
+</AccountForm>

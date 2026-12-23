@@ -11,6 +11,7 @@
         "Devity.Extensions/**",
         "Devity.Blazor/**",
         "Devity.Mailing/**",
+        "Devity.Identity/**",
         "Devity.Payout/**",
         "Devity.Hosting/**",
         "Devity.Hosting.SignalR/**",
