@@ -103,6 +103,19 @@ Each run waits until this copy is live and holds the job's lock (`EnterJobAsync`
 logs an exception at Error and goes on. Shutdown ends the wait between runs at once. `InitialDelay` (default one
 interval), `RunWhenNotLive` and `Name` can be overridden.
 
+Override `NextDelay` when the wait between runs is not always `Interval`. It is asked once after every run, with the
+exception the run failed with (null after a success):
+
+```csharp
+// A day after a success, an hour after a failure.
+protected override TimeSpan NextDelay(Exception? failure) => failure is null ? Interval : TimeSpan.FromHours(1);
+```
+
+A negative wait counts as zero, so "what is left until the next run is due" needs no check, but make sure the run
+moves the due time on, or the job runs without a pause. If the wait depends on something the run reads (e.g. a time in
+the database), let `RunOnceAsync` keep it in a field and return it here. `Timeout.InfiniteTimeSpan` means no further
+run. If `NextDelay` throws, that is logged and the wait is `Interval`.
+
 ## Setup without the defaults
 
 ```csharp
