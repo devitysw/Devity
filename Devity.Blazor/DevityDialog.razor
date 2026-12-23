@@ -208,6 +208,7 @@
     private IJSObjectReference? _dialogModule;
     private DotNetObjectReference<DevityDialog>? _selfReference;
     private bool _submitOnEnterAttached;
+    private bool _disposed;
 
     // Counts Show and Close calls, so one that an earlier call's wait outlives (Show during the close animation,
     // Close while opening, Close twice) leaves the dialog as the last call asked.
@@ -405,12 +406,20 @@
 
     private async Task<IJSObjectReference?> GetDialogModule()
     {
+        // The page was left while the app was still busy with the dialog (saving, say, before it calls Close).
+        if (_disposed)
+            return null;
+
         if (_dialogModule is not null)
             return _dialogModule;
 
         try
         {
             _dialogModule = await JSRuntime.InvokeAsync<IJSObjectReference?>("import", "./_content/Devity.Blazor/devity-dialog.js");
+
+            // Left while the script was loading: DisposeAsync has already run, so nothing else would release it.
+            if (_disposed)
+                await ReleaseDialogModule();
         }
         catch (JSDisconnectedException)
         {
@@ -434,18 +443,30 @@
         {
             // The circuit is gone (e.g. the tab was closed), and the page with it.
         }
+        catch (ObjectDisposedException)
+        {
+            // The dialog was disposed just before the call, e.g. the user went to another page.
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         _selfReference?.Dispose();
 
-        if (_dialogModule is null)
+        await ReleaseDialogModule();
+    }
+
+    private async Task ReleaseDialogModule()
+    {
+        if (_dialogModule is not { } module)
             return;
+
+        _dialogModule = null;
 
         try
         {
-            await _dialogModule.DisposeAsync();
+            await module.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {
