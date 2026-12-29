@@ -1,0 +1,9 @@
+@page "/Account/Manage/PersonalData"
+@inherits PersonalDataPage<SampleUser>
+
+<PageTitle>Personal data - Devity sample</PageTitle>
+
+<h1>Personal data</h1>
+<StatusLine Value="Status" />
+<AccountForm For="DownloadForm"><button>Download your data</button></AccountForm>
+<a class="danger" href="@DeleteUrl">Delete your account</a>

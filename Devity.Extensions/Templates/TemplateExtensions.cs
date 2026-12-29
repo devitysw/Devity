@@ -6,10 +6,10 @@ public static class TemplateHelper
 {
     public static string PopulateTemplate(this DevityTemplate template)
     {
-        if (!File.Exists(template.BodyPath))
+        if (template.Html is null && !File.Exists(template.BodyPath))
             throw new FileNotFoundException("Could not find template file for populating.");
 
-        string html = File.ReadAllText(template.BodyPath);
+        string html = template.Html ?? File.ReadAllText(template.BodyPath);
 
         foreach (var condition in template.ConditionMap)
         {

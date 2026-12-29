@@ -1,0 +1,15 @@
+@page "/"
+
+<PageTitle>Home</PageTitle>
+<h1>Home</h1>
+<AuthorizeView>
+    <Authorized>
+        <p>Signed in as <span id="user">@context.User.Identity?.Name</span></p>
+        <form action="Account/Logout" method="post">
+            <AntiforgeryToken />
+            <input type="hidden" name="ReturnUrl" value="" />
+            <button type="submit">Log out</button>
+        </form>
+    </Authorized>
+    <NotAuthorized><a href="Account/Login">Log in</a></NotAuthorized>
+</AuthorizeView>

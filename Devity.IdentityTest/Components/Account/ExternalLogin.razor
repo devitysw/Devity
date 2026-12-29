@@ -1,0 +1,13 @@
+@page "/Account/ExternalLogin"
+@inherits ExternalLoginPage<SampleUser, SampleRegisterInput>
+
+<PageTitle>Register - Devity sample</PageTitle>
+
+<h1>Register</h1>
+<StatusLine Value="Status" />
+<p>You are signed in with @ProviderName. Check your email address to finish creating your account.</p>
+<AccountForm For="RegisterForm">
+    <Field Id="Email" Label="Email" type="email" autocomplete="email" @bind-Value="Input.Email" />
+    <RegisterFields Input="Input" />
+    <button>Register</button>
+</AccountForm>

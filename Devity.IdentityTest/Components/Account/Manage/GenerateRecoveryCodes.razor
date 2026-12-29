@@ -1,0 +1,15 @@
+@page "/Account/Manage/GenerateRecoveryCodes"
+@inherits GenerateRecoveryCodesPage<SampleUser>
+
+<PageTitle>Generate new recovery codes - Devity sample</PageTitle>
+
+<StatusLine Value="Status" />
+@if (RecoveryCodes is not null)
+{
+    <NewRecoveryCodes Codes="RecoveryCodes" />
+    return;
+}
+
+<h1>Generate new recovery codes</h1>
+<p class="warning">Your old recovery codes will stop working.</p>
+<AccountForm For="GenerateForm"><button>Generate new codes</button></AccountForm>

@@ -1,0 +1,16 @@
+@page "/Account/Register"
+@inherits RegisterPage<SampleUser, SampleRegisterInput>
+
+<PageTitle>Register - Devity sample</PageTitle>
+
+<h1>Register</h1>
+<StatusLine Value="Status" />
+<AccountForm For="RegisterForm">
+    <Field Id="Email" Label="Email" type="email" autocomplete="username" @bind-Value="Input.Email" />
+    <Field Id="Password" Label="Password" Hint="@($"At least {PasswordLength} characters")" type="password" autocomplete="new-password" @bind-Value="Input.Password" />
+    <Field Id="ConfirmPassword" Label="Confirm password" type="password" autocomplete="new-password" @bind-Value="Input.ConfirmPassword" />
+    <RegisterFields Input="Input" />
+    <button>Register</button>
+</AccountForm>
+<ExternalLoginButtons Options="ExternalLogins" />
+<a href="@LogInUrl">I already have an account</a>

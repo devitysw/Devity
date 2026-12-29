@@ -1,0 +1,30 @@
+@namespace Devity.Identity
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
+@* A button in an AccountForm that opens the browser's passkey prompt; attributes such as class go to the button. Nothing
+   when passkeys are off. The script is wwwroot/Devity.Identity.lib.module.js. *@
+@if (For is not null)
+{
+    <button type="submit" name="__passkeySubmit" @attributes="Attributes">@ChildContent</button>
+    <passkey-submit operation="@(For.IsCreate ? "Create" : "Request")"
+                    name="@For.Name"
+                    email-name="@For.EmailName"
+                    request-token-name="@_tokens?.HeaderName"
+                    request-token-value="@_tokens?.RequestToken"></passkey-submit>
+}
+
+@code {
+    private AntiforgeryTokenSet? _tokens;
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    [Parameter, EditorRequired] public PasskeyPrompt? For { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (For is not null)
+            _tokens ??= Antiforgery.GetTokens(HttpContext);
+    }
+}

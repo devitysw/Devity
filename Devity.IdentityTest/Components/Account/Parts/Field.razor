@@ -1,0 +1,22 @@
+@* A text field with its label and error. *@
+@using System.Linq.Expressions
+
+<div class="field">
+    <label for="@Id">@Label</label>
+    <InputText id="@Id" Value="@Value" ValueChanged="ValueChanged" ValueExpression="ValueExpression" @attributes="Attributes" />
+    @if (Hint is not null)
+    {
+        <small>@Hint</small>
+    }
+    <ValidationMessage For="ValueExpression" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<string?>> ValueExpression { get; set; } = default!;
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

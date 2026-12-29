@@ -1,0 +1,11 @@
+@page "/Account/LoginWithRecoveryCode"
+@inherits LoginWithRecoveryCodePage<SampleUser>
+
+<PageTitle>Log in with a recovery code - Devity sample</PageTitle>
+
+<h1>Log in with a recovery code</h1>
+<StatusLine Value="Status" />
+<AccountForm For="LogInForm">
+    <Field Id="RecoveryCode" Label="Recovery code" autocomplete="off" @bind-Value="Input.RecoveryCode" />
+    <button>Log in</button>
+</AccountForm>

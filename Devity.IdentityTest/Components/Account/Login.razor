@@ -1,0 +1,29 @@
+@page "/Account/Login"
+@inherits LoginPage<SampleUser>
+
+<PageTitle>Log in - Devity sample</PageTitle>
+
+<h1>Log in</h1>
+<StatusLine Value="Status" />
+<AccountForm For="LogInForm">
+    <Field Id="Email" Label="Email" type="email" autocomplete="username webauthn" @bind-Value="Input.Email" />
+    <Field Id="Password" Label="Password" type="password" autocomplete="current-password" @bind-Value="Input.Password" />
+    <label><InputCheckbox @bind-Value="Input.RememberMe" /> Remember me</label>
+    <button>Log in</button>
+    <PasskeyButton For="Passkey">Log in with a passkey</PasskeyButton>
+</AccountForm>
+<ExternalLoginButtons Options="ExternalLogins" />
+<ul>
+    @if (ForgotPasswordUrl is not null)
+    {
+        <li><a href="@ForgotPasswordUrl">Forgot your password?</a></li>
+    }
+    @if (RegisterUrl is not null)
+    {
+        <li><a href="@RegisterUrl">Register</a></li>
+    }
+    @if (ResendConfirmationUrl is not null)
+    {
+        <li><a href="@ResendConfirmationUrl">Resend email confirmation</a></li>
+    }
+</ul>

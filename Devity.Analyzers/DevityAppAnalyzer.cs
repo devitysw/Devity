@@ -19,8 +19,8 @@ namespace Devity.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
 {
-    private const string Category = "Devity";
-    private const string HelpLink = "https://github.com/devitysw/Devity/blob/main/Devity.Sdk/README.md#production-checks";
+    internal const string Category = "Devity";
+    internal const string HelpLink = "https://github.com/devitysw/Devity/blob/main/Devity.Sdk/README.md#production-checks";
 
     public static readonly DiagnosticDescriptor MissingDefaults = new(
         "DEVITY001",
@@ -427,7 +427,7 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
     /// obj/. Razor's declaration file has no #line directives, but its render code maps every line back to the .razor
     /// file. A plain .cs component keeps its own location.
     /// </summary>
-    private static Location? RazorFileLocation(INamedTypeSymbol type, System.Threading.CancellationToken cancellationToken)
+    internal static Location? RazorFileLocation(INamedTypeSymbol type, System.Threading.CancellationToken cancellationToken)
     {
         foreach (var reference in type.DeclaringSyntaxReferences)
         {
@@ -451,17 +451,17 @@ public sealed class DevityAppAnalyzer : DiagnosticAnalyzer
     /// [SuppressMessage("Devity", "DEVITY005", Justification = "…")] on the component. The compiler only applies it to
     /// diagnostics inside the class, and these point at the .razor file instead.
     /// </summary>
-    private static bool IsSuppressed(INamedTypeSymbol type, string id) =>
+    internal static bool IsSuppressed(INamedTypeSymbol type, string id) =>
         type.GetAttributes().Any(a =>
             a.AttributeClass?.ToDisplayString() == "System.Diagnostics.CodeAnalysis.SuppressMessageAttribute"
             && a.ConstructorArguments.Length == 2
             && a.ConstructorArguments[1].Value is string checkId
             && (checkId == id || checkId.StartsWith(id + ":", StringComparison.Ordinal)));
 
-    private static bool SamePath(string template, string path) =>
+    internal static bool SamePath(string template, string path) =>
         string.Equals(template.Trim('/'), path.Trim('/'), StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsTrue(AnalyzerConfigOptions options, string key) =>
+    internal static bool IsTrue(AnalyzerConfigOptions options, string key) =>
         options.TryGetValue(key, out var value) && string.Equals(value.Trim(), "true", StringComparison.OrdinalIgnoreCase);
 
     private static bool Is(INamedTypeSymbol? type, INamedTypeSymbol? expected) =>

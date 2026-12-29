@@ -13,6 +13,12 @@ public class DevityTemplate
         BodyPath = bodyPath;
     }
 
+    /// <summary>The template itself, when it was made with <see cref="FromHtml"/> instead of a file.</summary>
+    internal string? Html { get; private init; }
+
+    /// <summary>A template that is already in memory, for example one that ships inside a library.</summary>
+    public static DevityTemplate FromHtml(string html) => new("") { Html = html };
+
     /// <summary>Adds a key whose value is HTML-encoded before being inserted into the template. Use this for any value that isn't trusted, hand-authored markup (e.g. user-supplied text).</summary>
     public DevityTemplate AddKey(string key, string? value)
     {

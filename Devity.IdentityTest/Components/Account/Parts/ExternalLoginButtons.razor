@@ -1,0 +1,8 @@
+@foreach (var login in Options)
+{
+    <AccountForm For="login.Form"><button>@login.Name</button></AccountForm>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ExternalLoginOption> Options { get; set; } = [];
+}

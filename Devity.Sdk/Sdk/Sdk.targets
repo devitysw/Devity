@@ -9,10 +9,10 @@
   </PropertyGroup>
 
   <!--
-    Production checks (DEVITY001-005, errors; DEVITY006-008, warnings): the defaults are called, the error and not-found pages work for
+    Production checks (DEVITY001-005, 009 and 010, errors; DEVITY006-008, warnings): the defaults are called, the error and not-found pages work for
     everyone, the reconnect dialog is there, the layouts of interactive pages have an error boundary,
     the https redirect is left to the defaults, pages with their own render mode have their own boundary,
-    and MySQL retries transient errors. Switch one
+    MySQL retries transient errors, and the account pages (Devity.Identity) are complete. Switch one
     off with <NoWarn>DEVITY005</NoWarn>, all of them with <DevityAppChecks>false</DevityAppChecks>. See README.md.
   -->
   <ItemGroup>

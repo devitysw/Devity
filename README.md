@@ -7,11 +7,13 @@ Projects in this repo:
 - `Devity.Extensions`: general-purpose C# extension methods and lightweight helpers.
 - `Devity.Blazor`: reusable Blazor UI components.
 - `Devity.Mailing`: a thin MailKit-based abstraction for template-driven email sending.
+- `Devity.Identity`: the ASP.NET Core Identity account pages for Blazor (login, registration, 2FA, passkeys, ...) without the markup: each app writes its own pages, and the build fails when one is incomplete.
 - `Devity.Payout`: a wrapper around the Payout API.
 - `Devity.Hosting`: for ASP.NET Core apps deployed blue/green: whether this copy is live, background jobs that never run in two copies at once, `/healthz` with a database check, and `OwnServer` for calls to the app's own server (port or Unix socket).
 - `Devity.Hosting.SignalR`: connect a SignalR client to the app's own hub, also when Kestrel listens on a Unix socket.
 - `Devity.Sdk` / `Devity.Sdk.Library`: MSBuild project SDKs for Devity apps: net10.0, nullable, one central package catalog, lock files, and the implicit Devity.Hosting / Devity.Blazor references. See `Devity.Sdk/README.md`.
 - `Devity.BlazorTest`: sample app on `Devity.Sdk` (imported from source) with `AddDevityDefaults`, the reconnect dialog and the error boundary.
+- `Devity.IdentityTest`: sample app for `Devity.Identity`; the tests run every account flow against it.
 - `Devity.Tests`: NUnit and bUnit test suite.
 
 ## Packages
@@ -22,6 +24,7 @@ Install the packages you need from NuGet:
 Install-Package Devity.Extensions
 Install-Package Devity.Blazor
 Install-Package Devity.Mailing
+Install-Package Devity.Identity
 Install-Package Devity.Payout
 Install-Package Devity.Hosting
 Install-Package Devity.Hosting.SignalR
@@ -34,6 +37,7 @@ Package-specific documentation:
 - [`Devity.Extensions/README.md`](./Devity.Extensions/README.md)
 - [`Devity.Blazor/README.md`](./Devity.Blazor/README.md)
 - [`Devity.Mailing/README.md`](./Devity.Mailing/README.md)
+- [`Devity.Identity/README.md`](./Devity.Identity/README.md)
 - [`Devity.Payout/README.md`](./Devity.Payout/README.md)
 - [`Devity.Hosting/README.md`](./Devity.Hosting/README.md)
 - [`Devity.Hosting.SignalR/README.md`](./Devity.Hosting.SignalR/README.md)
@@ -44,6 +48,7 @@ Package-specific documentation:
 - `Devity.Extensions`: `net10.0`
 - `Devity.Blazor`: `net10.0`
 - `Devity.Mailing`: `net10.0`
+- `Devity.Identity`: `net10.0` (ASP.NET Core, Devity.Mailing)
 - `Devity.Payout`: `net10.0`
 - `Devity.Hosting`: `net10.0` (ASP.NET Core, EF Core, Nexlo.Client)
 - `Devity.Hosting.SignalR`: `net10.0` (Devity.Hosting, SignalR client)
